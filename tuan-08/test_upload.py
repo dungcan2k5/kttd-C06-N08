@@ -54,6 +54,35 @@ def test_upload_invalid_file_fail_case(driver, tmp_path):
     assert result_message.text == "File type not allowed", \
         f"Kỳ vọng web báo 'File type not allowed', nhưng thực tế trả về '{result_message.text}'"
 
+    # Bước 2: Khởi tạo Explicit Wait (chờ tối đa 10 giây, đồng bộ toàn bộ suite)
+    wait = WebDriverWait(driver, 10)
+
+    # Bước 3: Điều hướng đến trang Upload
+    driver.get(UPLOAD_URL)
+
+    # Bước 4: Chờ thẻ input file xuất hiện và nút submit sẵn sàng để click
+    file_input = wait.until(
+        EC.presence_of_element_located((By.ID, "file-upload"))
+    )
+    upload_button = wait.until(
+        EC.element_to_be_clickable((By.ID, "file-submit"))
+    )
+
+    # Bước 5: Truyền đường dẫn file .exe vào input rồi bấm Upload
+    file_input.send_keys(str(invalid_file))
+    upload_button.click()
+
+    # Bước 6: Chờ tiêu đề kết quả hiển thị trên giao diện
+    result_message = wait.until(
+        EC.visibility_of_element_located((By.CSS_SELECTOR, "h3"))
+    )
+
+    # Bước 7: Kiểm tra kỳ vọng (web phải chặn và báo lỗi thay vì cho upload thành công)
+    assert result_message.text.strip() == "Unsupported file format", (
+        f"LỖI ỨNG DỤNG: Đưa vào file .exe nhưng web không chặn, "
+        f"lại báo '{result_message.text.strip()}'"
+    )
+    
 
 def test_upload_valid_file(driver, tmp_path):
     """TC01 (Pass case): Kiểm thử tải lên tệp hợp lệ thành công."""
