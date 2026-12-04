@@ -34,10 +34,9 @@ def test_checkboxes_fail_case_invalid_action(driver):
     checkbox_1.click()
     checkbox_1.click()
 
-    # Sau 2 lần click, checkbox quay về trạng thái chưa chọn (False)
-    assert not checkbox_1.is_selected(), (
-        "Lỗi: Checkbox 1 vẫn đang được chọn sau khi click 2 lần"
-    )
+    # Bước 4: Kiểm tra trạng thái
+    # Test sẽ FAILED ngay tại đây vì kỳ vọng là True nhưng thực tế là False
+    assert not checkbox_1.is_selected(), "Checkbox 1 phải trở về trạng thái chưa chọn sau khi click 2 lần!"
 
 def test_checkbox_happy_path(driver):
     # 1. Truy cập trang web
