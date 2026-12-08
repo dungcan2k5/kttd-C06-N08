@@ -10,13 +10,16 @@
 ### 1.1. Phùng Dũng (`dungcan2k5`) – _Issue 1: Setup Shadow DOM test structure & smoke test_
 
 #### Điều đã học
-- *(TODO: dungcan2k5 điền nội dung)*
+- Nắm vững cấu trúc đóng gói của **Shadow DOM** trên trang `/shadowdom`: thẻ tùy biến `<my-paragraph>` đóng vai trò là **Shadow Host** gắn `open` Shadow Root từ `<template id="my-paragraph">` chứa `<p><slot name="my-text">My default text</slot></p>`.
+- Biết cách sử dụng thuộc tính `.shadow_root` chuẩn của **Selenium 4** (không cần dùng JS hack cho thao tác cơ bản) kết hợp `WebDriverWait` + `By.CSS_SELECTOR` để truy xuất phần tử bên trong Shadow Root mà không dùng `time.sleep()`.
+- Hiểu sự khác biệt giữa nội dung hiển thị được chiếu qua slot (`paragraph.text` trả về `"Let's have some different text!"`) và nội dung fallback mặc định nằm trong thẻ `<slot>` (`slot.text` trả về `"My default text"`).
+- Tổ chức sẵn khung nhánh `week-10`, bộ khung hàm rỗng trong `tuan-10/test_shadow_dom.py` và các mục riêng trong `tuan-10/notes.md` để 5 thành viên làm song song trên nhánh riêng và merge vào `week-10` hạn chế tối đa xung đột.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+- **Câu hỏi đã hỏi AI:** Trong Selenium 4, khi truy cập `.shadow_root` của `<my-paragraph>` trên trang `/shadowdom`, `p.text` và `slot.text` trả về giá trị gì và tại sao `WebDriverWait` cần dùng `By.CSS_SELECTOR` bên trong shadow root?
+- **Tóm tắt câu trả lời:** `shadow_root.find_element()` trong WebDriver W3C ưu tiên `By.CSS_SELECTOR` (XPath không được hỗ trợ trực tiếp bên trong `ShadowRoot`). Trên `/shadowdom`, `p.text` trả về chuỗi đã được render từ nội dung projected slot (`"Let's have some different text!"`), còn `slot.text` trả về chuỗi fallback mặc định (`"My default text"`).
+- **Đánh giá câu trả lời:** Chính xác, đã kiểm chứng trực tiếp bằng việc chạy `pytest -v tuan-10/test_shadow_dom.py` trên Chrome thực tế.
+- **Điều hiểu thêm:** Không dùng `By.XPATH` bên trong `shadow_root` vì WebDriver sẽ báo lỗi `InvalidArgumentException` / không hỗ trợ; luôn dùng `By.CSS_SELECTOR`.
 
 ---
 

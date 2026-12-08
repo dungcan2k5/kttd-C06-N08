@@ -46,24 +46,74 @@ def driver():
 # =============================================================================
 
 
-@pytest.mark.skip(reason="TODO: dungcan2k5 - Issue 1 (Shadow DOM smoke test)")
 def test_shadow_dom_smoke_primary_text(driver):
     """
     Smoke Test 01 (dungcan2k5):
     - Định vị shadow host `my-paragraph` bằng By.CSS_SELECTOR và truy cập `.shadow_root`.
-    - Kiểm tra văn bản hiển thị bên trong shadow root đầu tiên.
+    - Kiểm tra văn bản hiển thị bên trong shadow root đầu tiên khớp kỳ vọng.
     """
-    pass
+    wait = WebDriverWait(driver, DEFAULT_TIMEOUT)
+
+    # 1. Điều hướng tới trang Shadow DOM
+    driver.get(SHADOW_DOM_URL)
+
+    # 2. Chờ shadow host đầu tiên xuất hiện trên DOM bằng Explicit Wait
+    shadow_host = wait.until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, "my-paragraph"))
+    )
+
+    # 3. Truy cập ShadowRoot bằng API chuẩn Selenium 4 (.shadow_root)
+    shadow_root = shadow_host.shadow_root
+    assert shadow_root is not None, "Không thể truy cập .shadow_root của phần tử my-paragraph"
+
+    # 4. Chờ phần tử <p> bên trong shadow root hiển thị nội dung văn bản
+    paragraph = wait.until(
+        lambda _: shadow_root.find_element(By.CSS_SELECTOR, "p")
+    )
+    actual_text = paragraph.text.strip()
+
+    # 5. Kiểm tra nội dung văn bản bên trong shadow root chính
+    expected_text = "Let's have some different text!"
+    assert actual_text == expected_text, (
+        f"Văn bản bên trong shadow root chính không khớp: "
+        f"nhận được '{actual_text}', kỳ vọng '{expected_text}'"
+    )
 
 
-@pytest.mark.skip(reason="TODO: dungcan2k5 - Issue 1 (Shadow DOM host & slot structure)")
 def test_shadow_dom_host_and_slot_structure(driver):
     """
     Smoke Test 02 (dungcan2k5):
     - Kiểm tra tiêu đề trang `/shadowdom` và số lượng shadow host `my-paragraph`.
     - Xác nhận phần tử `<slot name='my-text'>` tồn tại bên trong shadow root chính.
     """
-    pass
+    wait = WebDriverWait(driver, DEFAULT_TIMEOUT)
+
+    # 1. Mở trang /shadowdom và chờ tiêu đề trang hiển thị
+    driver.get(SHADOW_DOM_URL)
+    heading = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, "h1")))
+    assert heading.text.strip() == "Simple template", (
+        f"Tiêu đề trang không đúng: '{heading.text.strip()}'"
+    )
+
+    # 2. Chờ toàn bộ các shadow host my-paragraph xuất hiện trên trang
+    shadow_hosts = wait.until(
+        EC.presence_of_all_elements_located((By.CSS_SELECTOR, "my-paragraph"))
+    )
+    assert len(shadow_hosts) == 2, (
+        f"Kỳ vọng có 2 shadow host 'my-paragraph', thực tế tìm thấy {len(shadow_hosts)}"
+    )
+
+    # 3. Kiểm tra thẻ <slot name='my-text'> bên trong shadow root đầu tiên
+    primary_shadow_root = shadow_hosts[0].shadow_root
+    slot_element = wait.until(
+        lambda _: primary_shadow_root.find_element(By.CSS_SELECTOR, "slot[name='my-text']")
+    )
+    assert slot_element.get_attribute("name") == "my-text", (
+        "Thuộc tính name của thẻ <slot> trong shadow root không phải 'my-text'"
+    )
+    assert slot_element.text.strip() == "My default text", (
+        f"Văn bản mặc định (fallback) của slot không đúng: '{slot_element.text.strip()}'"
+    )
 
 
 # =============================================================================
