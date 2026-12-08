@@ -17,9 +17,13 @@ from selenium.webdriver.common.by import By
 
 
 class LoginLocators:
-    """TODO: dungcan2k5 - Khai báo các locator cho trang /login."""
+    """Các locator cho trang Đăng nhập (/login) - Phùng Dũng (dungcan2k5)."""
 
-    pass
+    USERNAME_INPUT = (By.ID, "username")
+    PASSWORD_INPUT = (By.ID, "password")
+    LOGIN_BUTTON = (By.CSS_SELECTOR, "button[type='submit']")
+    FLASH_MESSAGE = (By.ID, "flash")
+    LOGOUT_BUTTON = (By.CSS_SELECTOR, "a.button.secondary.radius")
 
 
 # =============================================================================
