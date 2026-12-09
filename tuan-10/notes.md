@@ -52,13 +52,15 @@
 ### 1.4. Lê Thị Nga (`Nga Thi Le`) – _Issue 4: Add negative & DOM isolation test cases for Shadow DOM_
 
 #### Điều đã học
-- *(TODO: Nga Thi Le điền nội dung)*
+- Hiểu rõ cơ chế đóng gói (DOM encapsulation) của Shadow DOM: các selector thông thường từ outer DOM (`driver.find_element()`) không thể truy cập trực tiếp các phần tử nằm bên trong `shadow_root` mà sẽ ném ra `NoSuchElementException`.
+- Phân biệt được các phần tử thuộc Light DOM (truyền qua `<slot>`) và phần tử thực sự nằm trong `shadow_root`.
+- Biết cách kiểm thử negative case với `pytest.raises(...)` cho cả selector không tồn tại (`NoSuchElementException`) và selector sai cú pháp (`InvalidSelectorException`) bên trong `shadow_root`, kết hợp `WebDriverWait` thay cho `time.sleep()`.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+- **Câu hỏi đã hỏi AI:** Cách viết test case kiểm thử tính cô lập (DOM isolation) và các trường hợp negative (selector không tồn tại / sai cú pháp) cho Shadow DOM bằng pytest và Selenium, cũng như cách xử lý khi `driver.find_element("my-paragraph ul")` không ném ra `NoSuchElementException`.
+- **Tóm tắt câu trả lời:** AI cung cấp cấu trúc hàm sử dụng `pytest.raises(NoSuchElementException)` và `pytest.raises(InvalidSelectorException)`, đồng thời giải thích thẻ `<ul>` nằm ở Light DOM (qua `<slot>`), cần truy vấn thẻ `<p>` nằm thực sự bên trong `shadow_root` để kiểm chứng tính đóng gói.
+- **Đánh giá câu trả lời:** Chính xác, bám sát cấu trúc file `test_shadow_dom.py` của nhóm và giải quyết đúng nguyên nhân khiến test case ban đầu bị fail.
+- **Điều hiểu thêm:** Hiểu rõ sự khác biệt giữa Light DOM và Shadow Tree khi kiểm thử các Web Component có sử dụng `<slot>`.
 
 ---
 
