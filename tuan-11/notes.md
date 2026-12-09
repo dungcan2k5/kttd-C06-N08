@@ -66,22 +66,37 @@
 ### 1.5. Nguyễn Tiến Dũng (`nguyendung1922005`) – _Issue #83: Verify 3x consecutive stability run & pytest HTML report_
 
 #### Điều đã học
-- *(TODO: nguyendung1922005 điền nội dung)*
+- Nắm vững quy trình kiểm tra tuân thủ kiến trúc **Page Object Model (POM)** trên toàn thư mục `tuan-11/`: xác nhận `pages/`, `conftest.py`, `locators.py` và các file `test_*.py` đều nằm gọn trong `tuan-11/` (không đặt file POM ra thư mục gốc), toàn bộ tương tác Selenium đi qua `WebDriverWait` + `expected_conditions` trong `BasePage` (0 `time.sleep()`, 0 `implicitly_wait()`), và file kiểm thử `tuan-11/test_login.py` không chứa raw locator hay gọi trực tiếp `find_element`.
+- Biết cách thực thi kiểm chứng tính ổn định qua **3 lần chạy liên tiếp (3x consecutive stability run)** bằng lệnh chuẩn `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` nhằm phát hiện sớm các lỗi flaky hoặc bất đồng bộ timing trước khi chốt nhánh tuần.
+- Hiểu cách đọc và đối chiếu báo cáo `pytest-html` tự chứa (`--self-contained-html`): kiểm tra số lượng ca `Passed` / `Skipped` / `Failed` / `Errors` và thời gian từng test case trong `tuan-11/report.html`.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+- **Câu hỏi đã hỏi AI:** Khi các Issue `#80`, `#81`, `#82` của thành viên khác chưa được merge vào `week-11`, làm thế nào để kiểm chứng Issue `#83` trên `tuan-11/` mà không làm phát sinh xung đột (merge conflict) với nhánh của các bạn?
+- **Tóm tắt câu trả lời:** Giữ nguyên các file khung `TODO` có `@pytest.mark.skip` của `#80`–`#82`, chỉ rà soát (audit) mã nguồn POM đã có trong `tuan-11/`, chạy 3 lượt liên tiếp để xác minh toàn bộ ca đã triển khai đạt `0 failed` / `0 error`, đồng thời ghi nhận rõ trong `tuan-11/notes.md` phạm vi thực tế và yêu cầu chạy lại sau khi `#80`–`#82` merge xong trước lúc gộp `week-11` vào `main`.
+- **Đánh giá câu trả lời:** Phù hợp với quy trình làm việc nhóm bằng nhánh riêng (`t11-tiendung` -> `week-11`) và nhất quán với cách xử lý ở Tuần 10 (`#78`).
+- **Điều hiểu thêm:** Nhờ `tuan-11/conftest.py` tự chèn `_WEEK11_DIR` vào `sys.path` và `.gitignore` loại trừ `__pycache__`, việc chạy `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` từ thư mục gốc vừa import được `pages.*` / `locators`, vừa giữ sạch thư mục gốc lẫn `git status`.
 
 ---
 
 ## 2. Kết quả chạy kiểm chứng ổn định 3 lần liên tiếp (3x Stability Run)
 
-*(TODO: nguyendung1922005 cập nhật kết quả sau khi toàn bộ PR POM được merge vào `week-11`)*
+### 2.1. Kết quả rà soát (POM Audit) trong `tuan-11/`
+
+- **Phạm vi thư mục:** Toàn bộ file POM Tuần 11 (`conftest.py`, `locators.py`, `pages/*.py`, `test_*.py`, `notes.md`, `report.html`) đều nằm gọn trong `tuan-11/`; thư mục gốc của repo sạch sẽ, không chứa `pages/`, `conftest.py`, `locators.py` hay file test thừa.
+- **Tuân thủ POM & đồng bộ hóa (`tuan-11/`):**
+  - `time.sleep()` / `implicitly_wait()`: **0** lần sử dụng trong toàn bộ `tuan-11/`.
+  - Raw locator / `find_element()` trực tiếp trong file `test_*.py`: **0** (`tuan-11/test_login.py` gọi hoàn toàn qua `LoginPage` và `LoginLocators`).
+  - Lỗi timing phát sinh khi chạy thực tế: **0** (cả 5 test case `LoginPage` chạy ổn định qua 3 lần liên tiếp).
+- **Trạng thái các Issue thành viên khác trên `origin/week-11` tại thời điểm chạy:**
+  - Issue `#79` (`dungcan2k5`): Đã merge (`PR #85`) — 5 test case trong `tuan-11/test_login.py` chạy thực tế và đạt 100%.
+  - Các Issue `#80` (`nqthang05` – Checkboxes), `#81` (`ismehwngg` – File Upload & Basic/Digest Auth), `#82` (`Nga331` – Shadow DOM) hiện vẫn đang `open` và chưa có PR merge vào `week-11`, do đó **11 test case khung (`TODO`)** trong `test_checkboxes.py` (3), `test_upload.py` (2), `test_auth.py` (4), `test_shadow_dom.py` (2) giữ nguyên trạng thái `SKIPPED`. Cần chạy lại 3x sau khi `#80`–`#82` được merge vào `week-11` trước khi merge `week-11` vào `main`.
+
+### 2.2. Bảng kết quả 3 lần chạy liên tiếp (2026-12-09)
 
 | Lượt chạy | Lệnh thực thi | Kết quả | Thời gian | Ghi chú |
 | --- | --- | --- | --- | --- |
-| Lần 1 | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | *(TODO)* | *(TODO)* | *(TODO)* |
-| Lần 2 | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | *(TODO)* | *(TODO)* | *(TODO)* |
-| Lần 3 | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | *(TODO)* | *(TODO)* | *(TODO)* |
+| Lần 1 (14:52:30) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.68s` | 5/5 test `LoginPage` pass; 11 stub `#80`–`#82` skipped |
+| Lần 2 (14:53:03) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.40s` | Kết quả đồng nhất 100% với Lần 1 |
+| Lần 3 (14:53:37) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.53s` | Xuất báo cáo cuối `tuan-11/report.html` (`44,873` bytes) |
+
+- **Xác minh báo cáo HTML (`tuan-11/report.html`):** Sinh lúc `09-Dec-2026 at 14:54:10` bởi `pytest-html v4.2.0` (`--self-contained-html`), ghi nhận `0 Failed, 5 Passed, 11 Skipped, 0 Errors` (`5 tests took 00:00:33.`).
