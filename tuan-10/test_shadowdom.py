@@ -9,7 +9,7 @@ from selenium.common.exceptions import (
 )
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
-import time
+
 
 BASE_URL = os.getenv("BASE_URL", "https://the-internet.herokuapp.com")
 SHADOW_DOM_URL = f"{BASE_URL.rstrip('/')}/shadowdom"
