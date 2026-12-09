@@ -156,24 +156,36 @@ def test_shadow_dom_js_execute_script_parity(driver):
 # =============================================================================
 
 
-@pytest.mark.skip(reason="TODO: Nga Thi Le - Issue 4 (Outer DOM isolation negative test)")
 def test_shadow_dom_outer_dom_isolation_negative(driver):
     """
     TC04-1 Negative (Nga Thi Le):
     - Cố tìm phần tử nằm bên trong shadow root trực tiếp qua `driver.find_element()`.
     - Xác nhận Selenium ném ra `NoSuchElementException` đúng với cơ chế đóng gói DOM.
     """
-    pass
+    driver.get(SHADOW_DOM_URL)
+    WebDriverWait(driver, DEFAULT_TIMEOUT).until(
+        EC.presence_of_element_located((By.TAG_NAME, "my-paragraph"))
+    )
+    with pytest.raises(NoSuchElementException):
+        driver.find_element(By.CSS_SELECTOR, "my-paragraph p")
 
-
-@pytest.mark.skip(reason="TODO: Nga Thi Le - Issue 4 (Invalid CSS selector in shadow_root)")
 def test_shadow_dom_invalid_selector_negative(driver):
     """
     TC04-2 Negative (Nga Thi Le):
     - Kiểm tra selector CSS không hợp lệ hoặc không tồn tại bên trong `shadow_root`
       được xử lý thất bại rõ ràng (`InvalidSelectorException` / `NoSuchElementException`).
     """
-    pass
+    driver.get(SHADOW_DOM_URL)
+    shadow_host = WebDriverWait(driver, DEFAULT_TIMEOUT).until(
+        EC.presence_of_element_located((By.TAG_NAME, "my-paragraph"))
+    )
+    shadow_root = shadow_host.shadow_root
+
+    with pytest.raises(NoSuchElementException):
+        shadow_root.find_element(By.CSS_SELECTOR, ".non-existent-shadow-element")
+
+    with pytest.raises(InvalidSelectorException):
+        shadow_root.find_element(By.CSS_SELECTOR, "div[invalid==syntax")
 
 
 if __name__ == "__main__":
