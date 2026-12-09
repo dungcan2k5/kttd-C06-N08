@@ -33,9 +33,12 @@ class LoginLocators:
 
 
 class CheckboxesLocators:
-    """TODO: nqthang05 - Khai báo các locator cho tính năng Tuần 6–7 (/checkboxes)."""
+    """Các locator cho trang Checkboxes (/checkboxes) - Ngô Quyết Thắng (nqthang05)."""
 
-    pass
+    FORM = (By.ID, "checkboxes")
+    ALL_CHECKBOXES = (By.CSS_SELECTOR, "#checkboxes input[type='checkbox']")
+    CHECKBOX_1 = (By.XPATH, "//form[@id='checkboxes']/input[1]")
+    CHECKBOX_2 = (By.XPATH, "//form[@id='checkboxes']/input[2]")
 
 
 # =============================================================================
