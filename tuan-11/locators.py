@@ -45,15 +45,20 @@ class CheckboxesLocators:
 
 
 class UploadLocators:
-    """TODO: ismehwngg - Khai báo các locator cho trang /upload (Tuần 8)."""
+    """Các locator cho trang /upload (Tuần 8) - Nguyễn Phúc Hưng (ismehwngg)."""
 
-    pass
+    FILE_INPUT = (By.ID, "file-upload")
+    SUBMIT_BUTTON = (By.ID, "file-submit")
+    RESULT_HEADING = (By.CSS_SELECTOR, "h3")
+    UPLOADED_FILES = (By.ID, "uploaded-files")
+    PAGE_BODY = (By.TAG_NAME, "body")
 
 
 class AuthLocators:
-    """TODO: ismehwngg - Khai báo các locator cho trang /basic_auth & /digest_auth (Tuần 9)."""
+    """Các locator cho trang /basic_auth & /digest_auth (Tuần 9) - Nguyễn Phúc Hưng (ismehwngg)."""
 
-    pass
+    HEADING = (By.CSS_SELECTOR, "h3")
+    SUCCESS_MESSAGE = (By.CSS_SELECTOR, ".example p")
 
 
 # =============================================================================
