@@ -11,7 +11,13 @@ Quy ước tránh xung đột khi merge vào nhánh `week-10`:
 import os
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import InvalidSelectorException, NoSuchElementException
+from selenium.common.exceptions import (
+    DetachedShadowRootException,
+    InvalidSelectorException,
+    NoSuchElementException,
+    NoSuchShadowRootException,
+    StaleElementReferenceException,
+)
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -122,15 +128,102 @@ def test_shadow_dom_host_and_slot_structure(driver):
 # =============================================================================
 
 
-@pytest.mark.skip(reason="TODO: nqthang05 - Issue 2 (Multiple elements & slot assertions)")
+def _wait_for_shadow_hosts(driver, expected_count=2, timeout=DEFAULT_TIMEOUT):
+    """Chờ đủ số lượng shadow host <my-paragraph> xuất hiện trên trang."""
+    driver.get(SHADOW_DOM_URL)
+    wait = WebDriverWait(driver, timeout)
+    hosts = wait.until(
+        lambda d: d.find_elements(By.CSS_SELECTOR, "my-paragraph")
+        if len(d.find_elements(By.CSS_SELECTOR, "my-paragraph")) >= expected_count
+        else False
+    )
+    assert len(hosts) == expected_count, (
+        f"Kỳ vọng {expected_count} shadow host <my-paragraph>, thực tế: {len(hosts)}"
+    )
+    return hosts
+
+
+def _wait_for_shadow_slots(driver, shadow_host, timeout=DEFAULT_TIMEOUT):
+    """Chờ shadow_root sẵn sàng và trả về danh sách các thẻ <slot> bên trong."""
+    def _find_slots(_):
+        try:
+            slots = shadow_host.shadow_root.find_elements(By.CSS_SELECTOR, "slot")
+            return slots if slots else False
+        except (
+            DetachedShadowRootException,
+            NoSuchShadowRootException,
+            StaleElementReferenceException,
+        ):
+            return False
+
+    return WebDriverWait(driver, timeout).until(_find_slots)
+
+
+def _get_projected_elements(driver, slot_element):
+    """Lấy các element thực tế từ Light DOM được chiếu (projected) vào thẻ <slot>."""
+    return driver.execute_script(
+        "return arguments[0].assignedElements({flatten: true});",
+        slot_element,
+    )
+
+
 def test_shadow_dom_multiple_elements_and_slots(driver):
     """
-    TC02 (nqthang05):
-    - Dùng `find_elements` để lấy các phần tử danh sách (`<li>`) và `<slot>` trong Shadow DOM.
-    - Kiểm tra chính xác số lượng phần tử và nội dung văn bản từng node được chiếu (projected slot).
-    - Sử dụng `WebDriverWait` để đồng bộ hóa động (không dùng `time.sleep()`).
+    TC02-1 (nqthang05):
+    - Dùng `find_elements` để lấy các thẻ `<slot>` trong Shadow DOM.
+    - Xác minh số lượng, thuộc tính `name` và nội dung từng node được chiếu qua `<slot>`.
     """
-    pass
+    shadow_hosts = _wait_for_shadow_hosts(driver)
+
+    # --- Shadow Host 1: Slot chứa <span> ---
+    first_slots = _wait_for_shadow_slots(driver, shadow_hosts[0])
+    assert len(first_slots) == 1
+    assert first_slots[0].get_attribute("name") == "my-text"
+
+    first_projected = _get_projected_elements(driver, first_slots[0])
+    assert len(first_projected) == 1
+    assert first_projected[0].tag_name.lower() == "span"
+    assert first_projected[0].text.strip() == "Let's have some different text!"
+
+    # --- Shadow Host 2: Slot chứa danh sách <ul> ---
+    second_slots = _wait_for_shadow_slots(driver, shadow_hosts[1])
+    assert len(second_slots) == 1
+    assert second_slots[0].get_attribute("name") == "my-text"
+
+    second_projected = _get_projected_elements(driver, second_slots[0])
+    assert len(second_projected) == 1
+    assert second_projected[0].tag_name.lower() == "ul"
+
+
+def test_shadow_dom_nested_list_items(driver):
+    """
+    TC02-2 (nqthang05):
+    - Dùng `find_elements` để truy xuất các phần tử danh sách (`<li>`) được chiếu qua `<slot>`.
+    - Kiểm tra chính xác số lượng phần tử và nội dung văn bản từng `<li>`.
+    """
+    shadow_hosts = _wait_for_shadow_hosts(driver)
+    slots = _wait_for_shadow_slots(driver, shadow_hosts[1])
+    projected_nodes = _get_projected_elements(driver, slots[0])
+
+    list_items = [
+        li
+        for node in projected_nodes
+        for li in (
+            [node]
+            if node.tag_name.lower() == "li"
+            else node.find_elements(By.CSS_SELECTOR, "li")
+        )
+    ]
+
+    expected_texts = [
+        "Let's have some different text!",
+        "In a list!",
+    ]
+
+    assert len(list_items) == len(expected_texts), (
+        f"Kỳ vọng {len(expected_texts)} phần tử <li>, thực tế: {len(list_items)}"
+    )
+    assert [item.text.strip() for item in list_items] == expected_texts
 
 
 # =============================================================================
@@ -214,6 +307,7 @@ def test_shadow_dom_outer_dom_isolation_negative(driver):
     )
     with pytest.raises(NoSuchElementException):
         driver.find_element(By.CSS_SELECTOR, "my-paragraph p")
+
 
 def test_shadow_dom_invalid_selector_negative(driver):
     """

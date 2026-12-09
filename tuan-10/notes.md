@@ -29,14 +29,16 @@
 
 #### Điều đã học
 
-- _(TODO: nqthang05 điền nội dung)_
+- Hiểu rõ cơ chế chiếu nội dung (**Slot Projection**) trong Web Component: trên trang `/shadowdom`, các thẻ `<span>`, `<ul>`, `<li>` thực chất nằm ở **Light DOM** và được chiếu vào thẻ `<slot name="my-text">` bên trong Shadow Root, do đó nếu gọi `shadow_root.find_elements(By.CSS_SELECTOR, "li")` trực tiếp sẽ trả về danh sách rỗng.
+- Biết cách kết hợp `shadow_root.find_elements(By.CSS_SELECTOR, "slot")` với API chuẩn DOM `slot.assignedElements({flatten: true})` thông qua `driver.execute_script()` để trích xuất chính xác các node thực tế từ Light DOM được chiếu vào từng `<slot>` và duyệt lấy danh sách `<li>` bên trong `<ul>`.
+- Nắm vững kỹ thuật đồng bộ hóa động bằng `WebDriverWait` mà không dùng `time.sleep()`: viết điều kiện chờ đủ số lượng shadow host (`len(...) >= 2`) thay vì chỉ dùng `EC.presence_of_all_elements_located` (vốn trả về ngay khi tìm thấy 1 phần tử), đồng thời bắt các ngoại lệ đặc thù của Shadow DOM trong Selenium 4 gồm `DetachedShadowRootException`, `NoSuchShadowRootException` và `StaleElementReferenceException`.
 
 #### Ghi chú sử dụng AI
 
-- **Câu hỏi đã hỏi AI:** _(TODO)_
-- **Tóm tắt câu trả lời:** _(TODO)_
-- **Đánh giá câu trả lời:** _(TODO)_
-- **Điều hiểu thêm:** _(TODO)_
+- **Câu hỏi đã hỏi AI:** Làm sao để truy xuất và kiểm tra chính xác số lượng, nội dung các phần tử (`<span>`, `<ul>`, `<li>`) được chiếu qua thẻ `<slot>` trong Shadow DOM bằng `find_elements` và `WebDriverWait` (không dùng `time.sleep()`), đồng thời xử lý đúng các ngoại lệ của Shadow Root trong Selenium 4?
+- **Tóm tắt câu trả lời:** AI hướng dẫn tách biệt phần tử nằm trong Shadow Root (`<slot>`) và phần tử nằm ở Light DOM được chiếu vào slot: dùng `shadow_host.shadow_root.find_elements(By.CSS_SELECTOR, "slot")` để lấy danh sách `<slot>`, sau đó gọi `arguments[0].assignedElements({flatten: true})` để lấy các node được chiếu vào và trích xuất từng `<li>`. Ngoài ra, AI chỉ ra lỗi tên ngoại lệ `ShadowRootDetachedException` (tên chuẩn trong Selenium 4 là `DetachedShadowRootException`) và tối ưu điều kiện `WebDriverWait` chờ đủ 2 shadow host.
+- **Đánh giá câu trả lời:** Chính xác, giải thích rõ bản chất Light DOM và Shadow Root, giúp xử lý triệt để lỗi `ImportError` và loại bỏ nguy cơ flaky test khi chờ nhiều phần tử.
+- **Điều hiểu thêm:** Trong `selenium.common.exceptions` của Selenium 4, ngoại lệ khi Shadow Root bị tách khỏi DOM có tên là `DetachedShadowRootException`; đồng thời `EC.presence_of_all_elements_located` chỉ đảm bảo có ít nhất 1 phần tử xuất hiện chứ không đảm bảo đủ tổng số phần tử kỳ vọng.
 
 ---
 
@@ -93,4 +95,3 @@ _(TODO: nguyendung1922005 cập nhật kết quả sau khi toàn bộ PR của 5
 
 ```bash
 pytest -v tuan-05 tuan-07 tuan-08 tuan-09 tuan-10/test_shadow_dom.py --html=tuan-10/report.html --self-contained-html
-```
