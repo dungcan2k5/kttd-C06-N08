@@ -53,14 +53,15 @@
 ### 1.4. Lê Thị Nga (`Nga Thi Le`) – _Issue #82: Refactor Week 10 Shadow DOM feature to ShadowDomPage_
 
 #### Điều đã học
-- *(TODO: Nga Thi Le điền nội dung)*
+- Hiểu cách áp dụng kiến trúc Page Object Model (POM) để tách biệt phần khai báo bộ chọn (`ShadowDomLocators` trong `locators.py`), logic thao tác trang (`ShadowDomPage` kế thừa `BasePage`) và kịch bản kiểm thử (`test_shadow_dom.py`).
+- Phân biệt rõ sự khác nhau giữa **Shadow DOM** (bị cô lập bên trong `.shadow_root`, không thể truy vấn trực tiếp từ `driver.find_elements`) và **Light DOM** (các phần tử con nằm trong thẻ host `<my-paragraph>` được chiếu vào `<slot>`).
+- Nắm được cách kế thừa các phương thức Explicit Wait (`get_shadow_text`, `find_all_present`) từ `BasePage` thay vì viết lặp lại mã nguồn ở từng file test.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
-
+- **Câu hỏi đã hỏi AI:** Cách refactor bộ kiểm thử Shadow DOM từ tuần 10 sang mô hình Page Object Model (`ShadowDomPage` kế thừa `BasePage`), xử lý lỗi thụt lề (`IndentationError`) và gỡ lỗi khi truy vấn phần tử Light DOM/Shadow DOM trên trang `/shadowdom`.
+- **Tóm tắt câu trả lời:** AI hướng dẫn điền `ShadowDomLocators` vào `tuan-11/locators.py`, xây dựng các phương thức đóng gói trong `tuan-11/pages/shadow_dom_page.py`, chuyển đổi các hàm kiểm thử positive/negative sang `tuan-11/test_shadow_dom.py` và điều chỉnh cách truy vấn danh sách `<li>` thuộc Light DOM bên trong shadow host thứ hai.
+- **Đánh giá câu trả lời:** Câu trả lời bám sát khung cấu trúc có sẵn của nhóm (`BasePage`, `conftest.py`, `locators.py`), giải thích đúng nguyên nhân lỗi thực tế khi chạy `pytest` và giúp cả 2 test case đạt trạng thái `PASSED`.
+- **Điều hiểu thêm:** Trong W3C WebDriver (Selenium 4), việc tìm kiếm bên trong `shadow_root` bắt buộc dùng CSS Selector và chỉ tìm được các phần tử thực sự thuộc Shadow Tree; nội dung phân phối qua thẻ `<slot>` vẫn nằm ở Light DOM của thẻ host.
 ---
 
 ### 1.5. Nguyễn Tiến Dũng (`nguyendung1922005`) – _Issue #83: Verify 3x consecutive stability run & pytest HTML report_
