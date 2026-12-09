@@ -139,7 +139,7 @@ def test_shadow_dom_multiple_elements_and_slots(driver):
 # =============================================================================
 
 
-@pytest.mark.skip(reason="TODO: ismehwngg - Issue 3 (JS execute_script Shadow DOM traversal)")
+# @pytest.mark.skip(reason="TODO: ismehwngg - Issue 3 (JS execute_script Shadow DOM traversal)")
 def test_shadow_dom_js_execute_script_parity(driver):
     """
     TC03 (ismehwngg):
@@ -147,7 +147,53 @@ def test_shadow_dom_js_execute_script_parity(driver):
     - So sánh chéo văn bản lấy qua JS với văn bản lấy qua Selenium `.shadow_root`.
     - Bọc toàn bộ thao tác tìm kiếm phần tử bằng `WebDriverWait`.
     """
-    pass
+    wait = WebDriverWait(driver, DEFAULT_TIMEOUT)
+
+    # 1. Mở trang /shadowdom và chờ toàn bộ shadow host `my-paragraph` xuất hiện
+    driver.get(SHADOW_DOM_URL)
+    shadow_hosts = wait.until(
+        EC.presence_of_all_elements_located((By.CSS_SELECTOR, "my-paragraph"))
+    )
+    assert len(shadow_hosts) == 2, (
+        f"Kỳ vọng tìm thấy 2 shadow host 'my-paragraph', thực tế: {len(shadow_hosts)}"
+    )
+
+    # 2. Duyệt từng shadow host để đối chiếu kết quả giữa JS execute_script và Selenium .shadow_root
+    for index, host in enumerate(shadow_hosts, start=1):
+        # Truy cập thẻ <p> bên trong shadowRoot bằng JavaScript execute_script
+        js_paragraph = wait.until(
+            lambda d, h=host: d.execute_script(
+                "return arguments[0].shadowRoot && arguments[0].shadowRoot.querySelector('p');",
+                h,
+            )
+        )
+        # Truy cập thẻ <p> bên trong shadowRoot bằng API chuẩn Selenium 4 (.shadow_root)
+        native_paragraph = wait.until(
+            lambda _, h=host: h.shadow_root.find_element(By.CSS_SELECTOR, "p")
+        )
+
+        # Kiểm tra độ khớp văn bản hiển thị (projected text) của thẻ <p>
+        assert js_paragraph.text.strip() == native_paragraph.text.strip(), (
+            f"Lệch văn bản <p> tại host #{index}: "
+            f"JS='{js_paragraph.text.strip()}' vs Native='{native_paragraph.text.strip()}'"
+        )
+
+        # Truy cập thẻ <slot name='my-text'> bằng JS execute_script và Selenium .shadow_root
+        js_slot = wait.until(
+            lambda d, h=host: d.execute_script(
+                "return arguments[0].shadowRoot && arguments[0].shadowRoot.querySelector(\"slot[name='my-text']\");",
+                h,
+            )
+        )
+        native_slot = wait.until(
+            lambda _, h=host: h.shadow_root.find_element(By.CSS_SELECTOR, "slot[name='my-text']")
+        )
+
+        # Kiểm tra độ khớp văn bản fallback mặc định của thẻ <slot>
+        assert js_slot.text.strip() == native_slot.text.strip(), (
+            f"Lệch văn bản <slot> tại host #{index}: "
+            f"JS='{js_slot.text.strip()}' vs Native='{native_slot.text.strip()}'"
+        )
 
 
 # =============================================================================
