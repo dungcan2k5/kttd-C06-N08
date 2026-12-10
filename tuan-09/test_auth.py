@@ -15,8 +15,8 @@ def driver():
     chrome_options = webdriver.ChromeOptions()
 
     # Tự động bật Headless Mode trên Linux/Codespaces/CI
-    # khi môi trường không có màn hình GUI (không có DISPLAY).
-    if os.name != "nt" and not os.getenv("DISPLAY"):
+    # khi môi trường không có màn hình GUI (không có DISPLAY) hoặc HEADLESS=1.
+    if (os.name != "nt" and not os.getenv("DISPLAY")) or os.getenv("HEADLESS") == "1":
         chrome_options.add_argument("--headless=new")
 
     # Các tùy chọn hỗ trợ Chrome chạy ổn định trong môi trường CI/Linux.
@@ -77,9 +77,9 @@ def test_auth_valid(driver, endpoint):
 
     driver.get(url)
 
-    # Chờ nội dung xác nhận đăng nhập thành công xuất hiện.
+    # Chờ nội dung xác nhận đăng nhập thành công xuất hiện trong thẻ <p> của .example.
     success_message = WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located((By.TAG_NAME, "h3"))
+        EC.visibility_of_element_located((By.CSS_SELECTOR, ".example p"))
     )
 
     # Assertion 1: Nội dung xác nhận phải đúng.
