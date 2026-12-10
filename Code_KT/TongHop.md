@@ -1,526 +1,190 @@
-# WEEK 6: Đặc tả Kịch bản Kiểm thử (Test Cases) – Danh sách chọn & Ô đánh dấu
+# Tổng hợp Đặc tả Kịch bản Kiểm thử Tự động (Week 6 – Week 10)
 
+- **Nhóm thực hiện:** Team W2 (`kttd-C06-N08`)
 - **Hệ thống kiểm thử (AUT):** [The Internet Herokuapp](https://the-internet.herokuapp.com)
-- **Màn hình / Endpoint:** `/dropdown`, `/checkboxes`
-- **Công cụ & Framework:** Python, Selenium WebDriver, Pytest
+- **Công cụ & Ngôn ngữ:** Python 3, Selenium WebDriver 4, Pytest
 - **Cơ chế đồng bộ:** Explicit Wait (`WebDriverWait` + `expected_conditions`)
 
 ---
 
-## Bảng tổng hợp Test Cases
+## Hướng dẫn cài đặt & Chạy kiểm thử
 
-| Mã TC | Tên kịch bản kiểm thử | Hàm Pytest tương ứng | Trang kiểm thử | Phân loại |
+### 1. Cài đặt thư viện cần thiết
+Mở terminal tại thư mục gốc của dự án và chạy lệnh:
+```bash
+pip install selenium pytest pytest-html
+```
+
+### 2. Các lệnh chạy kiểm thử
+- **Chạy từng file kiểm thử theo tuần** (`-v` hiển thị chi tiết từng testcase, `-s` hiển thị các dòng `print()`):
+  ```bash
+  pytest test_dropdown_checkboxes.py -v -s   # Week 6
+  pytest test_dynamic_controls.py -v -s      # Week 7
+  pytest test_upload.py test_download.py -v -s  # Week 8
+  pytest test_auth.py -v -s                  # Week 9
+  pytest test_shadowdom.py -v -s             # Week 10
+  ```
+- **Chạy toàn bộ các file và xuất báo cáo HTML tổng hợp:**
+  ```bash
+  pytest -v --html=report.html --self-contained-html
+  ```
+- **Chạy ở chế độ chạy ngầm (Headless Mode trên Linux/Codespaces/CI):**
+  ```bash
+  HEADLESS=1 pytest -v
+  ```
+- **Lưu ý khi quan sát demo trực tiếp:** Trong các file Week 6–9 có đặt sẵn `# time.sleep(1.5)` và `# input(...)` ở dạng comment; nếu cần làm chậm thao tác để quan sát bằng mắt trên trình duyệt, chỉ cần bỏ comment các dòng này. Riêng Week 8 (`test_upload.py`), **TC02** và **TC03** là Fail Case cố tình bắt lỗi hệ thống nên Pytest sẽ báo `FAILED` đúng theo thiết kế.
+
+---
+
+# WEEK 6: Danh sách chọn & Ô đánh dấu (`/dropdown`, `/checkboxes`)
+
+## 1. Các hàm & kỹ thuật sử dụng (Cách dùng & Tác dụng)
+
+| Hàm / Thuộc tính | Cách dùng trong code | Tác dụng & Giải thích |
+| :--- | :--- | :--- |
+| `Select(element)` | `select_obj = Select(dropdown_element)` | Bọc thẻ HTML `<select>` thành đối tượng `Select` của Selenium để thao tác chọn các `<option>` bên trong. |
+| `select_by_value()` | `select_obj.select_by_value("1")` | Chọn `<option>` dựa trên giá trị thuộc tính `value="..."` trong mã HTML. |
+| `select_by_visible_text()` | `select_obj.select_by_visible_text("Option 2")` | Chọn `<option>` dựa trên đúng đoạn văn bản hiển thị cho người dùng nhìn thấy trên giao diện. |
+| `select_by_index()` | `select_obj.select_by_index(1)` | Chọn `<option>` theo vị trí chỉ số (bắt đầu từ `0`, nên `index=1` là lựa chọn thứ 2). |
+| `options` | `len(select_obj.options)` | Trả về danh sách (`list`) toàn bộ các thẻ `<option>` có trong dropdown để đếm số lượng lựa chọn. |
+| `first_selected_option` | `select_obj.first_selected_option.text` | Trả về phần tử `<option>` đang được chọn hiện tại để kiểm tra văn bản hoặc trạng thái. |
+| `find_elements()` | `driver.find_elements(By.CSS_SELECTOR, "form#checkboxes input")` | Tìm **tất cả** phần tử khớp với bộ chọn CSS và trả về dưới dạng danh sách (`list`). |
+| `get_attribute()` | `cb1.get_attribute("type")` | Lấy giá trị thuộc tính HTML của phần tử (ví dụ kiểm tra `type == "checkbox"`). |
+| `is_selected()` | `cb1.is_selected()` | Kiểm tra ô checkbox/radio đang được đánh dấu (`True`) hay chưa đánh dấu (`False`). |
+| `is_enabled()` | `default_option.is_enabled()` | Kiểm tra phần tử có đang cho phép tương tác (`True`) hay bị vô hiệu hóa `disabled` (`False`). |
+| `click()` | `cb1.click()` | Mô phỏng thao tác nhấn chuột trái vào phần tử để bật/tắt trạng thái checkbox. |
+| `driver.refresh()` | `driver.refresh()` | Tải lại (F5) trang web hiện tại để kiểm tra dữ liệu có được lưu lại hay bị reset về mặc định. |
+
+## 2. Kịch bản kiểm thử
+
+### Màn hình `/dropdown`
+- **Thao tác khởi tạo chung:** Mở `https://the-internet.herokuapp.com/dropdown`, chờ phần tử `#dropdown` sẵn sàng bằng `WebDriverWait` và khởi tạo `Select(dropdown_element)`.
+
+| Mã TC | Hàm Pytest | Phân loại | Thao tác thực hiện trên Dropdown | Kết quả mong đợi |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC01** | Kiểm tra trạng thái mặc định của Dropdown | `test_dropdown_default_state` | `/dropdown` | Positive (UI / State) |
-| **TC02** | Kiểm tra thao tác chọn giá trị trong Dropdown bằng nhiều phương thức | `test_dropdown_selection_methods` | `/dropdown` | Positive (Functional) |
-| **TC03** | Kiểm tra trạng thái mặc định và thao tác bật/tắt Checkboxes | `test_checkboxes_toggle` | `/checkboxes` | Positive (Happy Path) |
-| **TC04** | Trạng thái checkbox không được lưu sau khi tải lại trang | `test_checkboxes_not_persisted_after_refresh` | `/checkboxes` | Negative / Non-Persistence |
+| **TC01** | `test_dropdown_default_state` | Positive (UI / State) | 1. Đếm tổng số lựa chọn qua `len(select_obj.options)`.<br>2. Lấy lựa chọn mặc định qua `first_selected_option` và kiểm tra `.text`, `.is_enabled()`. | - Có đúng **3** lựa chọn.<br>- Văn bản mặc định là `"Please select an option"`.<br>- `is_enabled()` trả về `False` (bị vô hiệu hóa, không thể chọn). |
+| **TC02** | `test_dropdown_selection_methods` | Positive (Functional) | 1. Gọi `select_by_value("1")`.<br>2. Gọi `select_by_visible_text("Option 2")`.<br>3. Gọi `select_by_index(1)`.<br>*(Sau mỗi bước kiểm tra lại `first_selected_option.text`)*. | - Bước 1: hiển thị `"Option 1"`.<br>- Bước 2: hiển thị `"Option 2"`.<br>- Bước 3: quay về hiển thị `"Option 1"`. |
+
+### Màn hình `/checkboxes`
+- **Thao tác khởi tạo chung:** Mở `https://the-internet.herokuapp.com/checkboxes`, chờ và lấy danh sách 2 ô input bằng `find_elements(By.CSS_SELECTOR, "form#checkboxes input")` (`cb1`, `cb2`).
+
+| Mã TC | Hàm Pytest | Phân loại | Thao tác thực hiện trên Checkboxes | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC03** | `test_checkboxes_toggle` | Positive (Happy Path) | 1. Kiểm tra `get_attribute("type") == "checkbox"` và `is_enabled() is True`.<br>2. Kiểm tra trạng thái gốc `is_selected()` của `cb1`, `cb2`.<br>3. Gọi `cb1.click()` và `cb2.click()` để đảo trạng thái. | - Ban đầu: `cb1` chưa tick (`False`), `cb2` đã tick (`True`).<br>- Sau khi click: `cb1` thành `True`, `cb2` thành `False`. |
+| **TC04** | `test_checkboxes_not_persisted_after_refresh` | Negative (Non-Persistence) | 1. Click đảo trạng thái cả 2 checkbox (`cb1 -> True`, `cb2 -> False`).<br>2. Gọi `driver.refresh()` để tải lại trang.<br>3. Tìm lại 2 phần tử trên DOM mới và kiểm tra `is_selected()`. | Trạng thái vừa thay đổi bị mất; cả 2 quay về trạng thái mặc định ban đầu (`cb1 == False`, `cb2 == True`). |
 
 ---
 
-## Chi tiết từng kịch bản kiểm thử
+# WEEK 7: Điều khiển động (`/dynamic_controls`)
 
-### TC01: Kiểm tra trạng thái mặc định của Dropdown
+## 1. Các hàm & kỹ thuật sử dụng (Cách dùng & Tác dụng)
 
-- **Hàm tự động hóa:** `test_dropdown_default_state`
-- **URL:** `https://the-internet.herokuapp.com/dropdown`
-- **Mục tiêu:** Xác nhận danh sách chọn `<select>` hiển thị đầy đủ số lượng tùy chọn, văn bản mặc định chính xác và tùy chọn mặc định bị vô hiệu hóa (`disabled`).
-- **Locator & Hàm Selenium sử dụng:** `By.ID` (`"dropdown"`), `Select`, `options`, `first_selected_option`, `is_enabled()`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome khởi chạy thành công và kết nối được tới trang `/dropdown`.
+| Hàm / Thuộc tính | Cách dùng trong code | Tác dụng & Giải thích |
+| :--- | :--- | :--- |
+| `WebDriverWait()` | `wait = WebDriverWait(driver, 10)` | Khởi tạo bộ chờ tường minh (Explicit Wait), tự động thăm dò điều kiện tối đa 10 giây và đi tiếp ngay khi thỏa mãn. |
+| `EC.element_to_be_clickable()` | `wait.until(EC.element_to_be_clickable(btn_locator))` | Chờ phần tử vừa hiển thị trên giao diện vừa ở trạng thái kích hoạt (không bị `disabled`) rồi mới bấm hoặc nhập. |
+| `EC.invisibility_of_element_located()` | `wait.until(EC.invisibility_of_element_located(loading_locator))` | Chờ thanh xoay `#loading` biến mất hoặc chờ thẻ `<input type="checkbox">` bị xóa hẳn khỏi cây DOM. |
+| `EC.text_to_be_present_in_element()` | `wait.until(EC.text_to_be_present_in_element(message_locator, "It's gone!"))` | Chờ cho đến khi đoạn thông báo kết quả (như `"It's gone!"`, `"It's back!"`, `"It's enabled!"`) xuất hiện trong thẻ `#message`. |
+| Lớp chờ tự viết (`__call__`) | `class element_to_be_disabled:`<br>`def __call__(self, driver): ...` | Tự định nghĩa điều kiện chờ tùy chỉnh cho `WebDriverWait` (do Selenium không có sẵn `element_to_be_disabled`), lặp lại cho tới khi `element.is_enabled()` trả về `False`. |
+| `is_enabled()` | `input_box.is_enabled()` | Kiểm tra ô nhập liệu đang bị khóa (`False`) hay đã mở khóa cho phép gõ chữ (`True`). |
+| `send_keys()` | `enabled_input.send_keys("Selenium Dynamic Controls")` | Nhập chuỗi ký tự từ bàn phím vào ô văn bản sau khi đã mở khóa. |
 
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang Dropdown | `driver.get(".../dropdown")` | Trang tải thành công, phần tử `#dropdown` xuất hiện trên DOM. |
-| 2 | Khởi tạo đối tượng `Select` và đếm tổng số lựa chọn | `len(select_obj.options)` | Danh sách có đúng **3** phần tử `<option>`. |
-| 3 | Lấy tùy chọn đang được chọn mặc định | `select_obj.first_selected_option.text` | Văn bản hiển thị là `"Please select an option"`. |
-| 4 | Kiểm tra khả năng tương tác của tùy chọn mặc định | `default_option.is_enabled()` | Trả về `False` (tùy chọn mặc định bị vô hiệu hóa, không thể chọn lại). |
+## 2. Kịch bản kiểm thử trên `/dynamic_controls`
+- **Thao tác khởi tạo chung:** Mở `https://the-internet.herokuapp.com/dynamic_controls` và khởi tạo `wait = WebDriverWait(driver, 10)`.
 
----
-
-### TC02: Kiểm tra thao tác chọn giá trị trong Dropdown bằng nhiều phương thức
-
-- **Hàm tự động hóa:** `test_dropdown_selection_methods`
-- **URL:** `https://the-internet.herokuapp.com/dropdown`
-- **Mục tiêu:** Xác nhận người dùng có thể chọn lần lượt các tùy chọn trong Dropdown thông qua thuộc tính `value`, văn bản hiển thị (`visible_text`) và chỉ số (`index`).
-- **Locator & Hàm Selenium sử dụng:** `By.ID` (`"dropdown"`), `Select`, `select_by_value()`, `select_by_visible_text()`, `select_by_index()`, `first_selected_option`.
-- **Điều kiện tiên quyết:** Phần tử `#dropdown` sẵn sàng để tương tác (`element_to_be_clickable`).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang Dropdown và chờ phần tử sẵn sàng | `driver.get(".../dropdown")` | Phần tử `#dropdown` hiển thị và cho phép click. |
-| 2 | Chọn tùy chọn theo thuộc tính HTML `value` | `select_by_value("1")` | Tùy chọn đang chọn (`first_selected_option.text`) cập nhật thành `"Option 1"`. |
-| 3 | Chọn tùy chọn theo văn bản hiển thị | `select_by_visible_text("Option 2")` | Tùy chọn đang chọn cập nhật thành `"Option 2"`. |
-| 4 | Chọn lại tùy chọn theo chỉ số `index` (bắt đầu từ 0) | `select_by_index(1)` | Tùy chọn đang chọn cập nhật về `"Option 1"`. |
+| Mã TC | Hàm Pytest | Phân loại | Thao tác thực hiện | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC01** | `test_dynamic_checkbox_remove_and_add` | Positive (DOM Manipulation) | 1. Kiểm tra checkbox tồn tại và nút hiện `"Remove"`.<br>2. Bấm **Remove**, chờ `#loading` và checkbox biến mất.<br>3. Bấm **Add**, chờ `#loading` ẩn và checkbox xuất hiện lại. | - Sau Remove: checkbox biến mất khỏi DOM, hiện `"It's gone!"`, nút đổi thành `"Add"`.<br>- Sau Add: checkbox khôi phục (`is_enabled() == True`), hiện `"It's back!"`. |
+| **TC02** | `test_dynamic_input_enable_and_send_keys` | Positive (Functional) | 1. Kiểm tra ô input ban đầu bị khóa (`is_enabled() == False`).<br>2. Bấm **Enable**, chờ `#loading` biến mất.<br>3. Nhập `"Selenium Dynamic Controls"` bằng `send_keys()`. | - Ô input mở khóa (`is_enabled() == True`), hiện `"It's enabled!"`.<br>- Giá trị trong ô khớp `"Selenium Dynamic Controls"`. |
+| **TC03** | `test_dynamic_input_disable_with_custom_wait` | Positive (Custom Wait) | 1. Bấm **Enable** và nhập sẵn chuỗi `"Du lieu da nhap"`.<br>2. Bấm **Disable** và chờ bằng lớp tự viết `element_to_be_disabled` (`__call__`).<br>3. Kiểm tra trạng thái khóa và dữ liệu bên trong ô. | - Ô input chuyển về `is_enabled() == False`, hiện `"It's disabled!"`.<br>- Dữ liệu `"Du lieu da nhap"` vẫn giữ nguyên không bị mất. |
+| **TC04** | `test_dynamic_input_send_keys_when_disabled_negative` | Negative (Error Handling) | 1. Giữ nguyên trạng thái mặc định (không bấm **Enable**).<br>2. Gọi trực tiếp `input_box.send_keys("Nhap khi dang khoa")` trong khối `pytest.raises(ElementNotInteractableException)`. | Selenium chặn thao tác và ném ra ngoại lệ `ElementNotInteractableException`; ô input vẫn rỗng `""`. |
+| **TC05** | `test_dynamic_controls_not_persisted_after_refresh` | Negative (Non-Persistence) | 1. Bấm **Remove** xóa checkbox và bấm **Enable** mở khóa ô input.<br>2. Gọi `driver.refresh()` tải lại trang.<br>3. Kiểm tra lại trạng thái cả 2 khu vực. | Thay đổi không được lưu: checkbox xuất hiện lại (`True`), ô input bị khóa lại (`False`), thông báo `#message` biến mất. |
 
 ---
 
-### TC03: Kiểm tra trạng thái mặc định và thao tác bật/tắt Checkboxes (Happy Path)
+# WEEK 8: Đẩy & Tải File (`/upload`, `/download`)
 
-- **Hàm tự động hóa:** `test_checkboxes_toggle`
-- **URL:** `https://the-internet.herokuapp.com/checkboxes`
-- **Mục tiêu:** Xác nhận thuộc tính HTML, trạng thái mặc định ban đầu và khả năng chuyển đổi trạng thái (tick / bỏ tick) của các ô đánh dấu trên trang.
-- **Locator & Hàm Selenium sử dụng:** `By.CSS_SELECTOR` (`"form#checkboxes input"`), `find_elements()`, `get_attribute("type")`, `is_enabled()`, `is_selected()`, `click()`.
-- **Điều kiện tiên quyết:** Trang `/checkboxes` tải hoàn tất và hiển thị đầy đủ các phần tử `<input>` bên trong `form#checkboxes`.
+## 1. Các hàm & kỹ thuật sử dụng (Cách dùng & Tác dụng)
 
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang Checkboxes và tìm tất cả phần tử `input` | `find_elements(By.CSS_SELECTOR, "form#checkboxes input")` | Tìm thấy đúng **2** phần tử (`cb1`, `cb2`). |
-| 2 | Kiểm tra thuộc tính loại thẻ và trạng thái kích hoạt | `get_attribute("type")`, `is_enabled()` | Cả 2 phần tử đều có `type == "checkbox"` và `is_enabled() is True`. |
-| 3 | Kiểm tra trạng thái tick mặc định trước khi thao tác | `cb1.is_selected()`, `cb2.is_selected()` | `cb1` chưa được chọn (`False`), `cb2` đã được chọn sẵn (`True`). |
-| 4 | Click vào Checkbox 1 (`cb1`) | `cb1.click()` | `cb1.is_selected()` chuyển sang `True` (đã tick). |
-| 5 | Click vào Checkbox 2 (`cb2`) | `cb2.click()` | `cb2.is_selected()` chuyển sang `False` (đã bỏ tick). |
+| Hàm / Thuộc tính | Cách dùng trong code | Tác dụng & Giải thích |
+| :--- | :--- | :--- |
+| `ChromeOptions()` | `chrome_options = webdriver.ChromeOptions()` | Tạo đối tượng cấu hình tùy chỉnh cho trình duyệt Chrome trước khi khởi chạy. |
+| `add_experimental_option()` | `chrome_options.add_experimental_option("prefs", prefs)` | Truyền bộ cấu hình `prefs` (`download.default_directory`, `download.prompt_for_download: False`) để Chrome tự động lưu tệp tải về mà không bật hộp thoại hỏi nơi lưu của Windows/Linux. |
+| `os.path.abspath()` | `file_path = os.path.abspath(str(test_file))` | Chuyển đường dẫn tương đối thành đường dẫn tuyệt đối đầy đủ (ví dụ `C:\...\file.txt`), bắt buộc phải dùng khi truyền tệp vào `send_keys()` của Selenium. |
+| `os.path.exists()` | `os.path.exists(expected_path)` | Kiểm tra tệp nguồn có tồn tại trước khi upload hoặc xác nhận tệp đã tải về thành công trong thư mục đích. |
+| `os.path.getsize()` | `os.path.getsize(expected_path) > 0` | Kiểm tra dung lượng tệp tải về lớn hơn `0` bytes để đảm bảo tệp không bị rỗng hoặc lỗi. |
+| `send_keys()` | `file_input.send_keys(file_path)` | Gửi trực tiếp đường dẫn tuyệt đối của tệp vào thẻ `<input type="file">` để chọn tệp mà không cần mở cửa sổ File Explorer. |
+| `WebDriverWait()` | `wait.until(lambda _: os.path.exists(expected_path) and not os.path.exists(expected_path + ".crdownload"))` | Chờ quá trình tải tệp hoàn tất hoàn toàn (tệp đã xuất hiện và tệp tải tạm `.crdownload` của Chrome đã biến mất). |
 
----
+## 2. Kịch bản kiểm thử
 
-### TC04: Trạng thái checkbox không được lưu sau khi tải lại trang (Negative / Non-Persistence Case)
+### Màn hình `/upload` (`test_upload.py`)
+- **Thao tác khởi tạo chung:** Mở `https://the-internet.herokuapp.com/upload`, chuẩn bị tệp thử nghiệm trong thư mục tạm `tmp_path` (nếu có).
 
-- **Hàm tự động hóa:** `test_checkboxes_not_persisted_after_refresh`
-- **URL:** `https://the-internet.herokuapp.com/checkboxes`
-- **Mục tiêu:** Kiểm tra rằng trạng thái checkbox đã thay đổi bởi người dùng sẽ bị mất sau khi tải lại trang, xác nhận trang không có cơ chế lưu trạng thái bền vững (no persistence).
-- **Locator & Hàm Selenium sử dụng:** `By.CSS_SELECTOR` (`"form#checkboxes input"`), `find_elements()`, `is_selected()`, `click()`, `driver.refresh()`.
-- **Điều kiện tiên quyết:** Trang `/checkboxes` ở trạng thái mặc định ban đầu (`cb1 = False`, `cb2 = True`).
+| Mã TC | Hàm Pytest | Phân loại | Thao tác thực hiện trên `/upload` | Kết quả mong đợi & Trạng thái Pytest |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC01** | `test_upload_valid_file` | Positive (Happy Path) | 1. Tạo tệp `kiem_thu_nhom08.txt`, lấy đường dẫn qua `os.path.abspath()`.<br>2. Truyền vào `#file-upload` bằng `send_keys()` và bấm `#file-submit`. | Hiển thị tiêu đề `"File Uploaded!"` và `#uploaded-files` khớp `"kiem_thu_nhom08.txt"` (**PASSED**). |
+| **TC02** | `test_upload_empty_file_fail_case` | Negative (Fail Case) | Để trống ô chọn tệp (không gọi `send_keys()`), bấm trực tiếp nút `#file-submit`. | Kỳ vọng hiện `"No file was chosen"`, nhưng thực tế server lỗi 500 `"Internal Server Error"` (**FAILED**). |
+| **TC03** | `test_upload_invalid_file_fail_case` | Negative (Fail Case) | Tạo tệp thực thi giả `virus_gia.exe`, truyền vào `#file-upload` và bấm `#file-submit`. | Kỳ vọng hệ thống chặn và báo `"Unsupported file format"`, nhưng trang mẫu vẫn cho tải lên `"File Uploaded!"` (**FAILED**). |
 
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang Checkboxes và kiểm tra trạng thái gốc | `cb1.is_selected()`, `cb2.is_selected()` | `cb1` ở trạng thái `False`, `cb2` ở trạng thái `True`. |
-| 2 | Đảo ngược trạng thái cả 2 checkbox | `cb1.click()`, `cb2.click()` | `cb1` chuyển thành `True`, `cb2` chuyển thành `False`. |
-| 3 | Tải lại trang web | `driver.refresh()` | Trình duyệt tải lại toàn bộ trang và dựng lại cây DOM mới. |
-| 4 | Tìm lại 2 phần tử checkbox trên DOM mới và kiểm tra trạng thái | `cb1_after.is_selected()`, `cb2_after.is_selected()` | Trạng thái vừa thao tác bị mất; cả 2 quay về mặc định (`cb1_after == False`, `cb2_after == True`). |
+### Màn hình `/download` (`test_download.py`)
+- **Thao tác khởi tạo chung:** Cấu hình `ChromeOptions` tự động lưu tệp về `tmp_path`, mở `https://the-internet.herokuapp.com/download`.
 
-
-
-
-# WEEK 7: Đặc tả Kịch bản Kiểm thử (Test Cases) – Điều khiển động (Dynamic Controls)
-
-- **Hệ thống kiểm thử (AUT):** [The Internet Herokuapp](https://the-internet.herokuapp.com)
-- **Màn hình / Endpoint:** `/dynamic_controls`
-- **Công cụ & Framework:** Python, Selenium WebDriver, Pytest
-- **Cơ chế đồng bộ:** Explicit Wait (`WebDriverWait`, `expected_conditions` và lớp điều kiện chờ tự viết `__call__`)
+| Mã TC | Hàm Pytest | Phân loại | Thao tác thực hiện trên `/download` | Kết quả mong đợi & Trạng thái Pytest |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC04** | `test_download_first_file` | Positive (Happy Path) | 1. Lấy danh sách liên kết tệp `#content .example a`, chọn tệp đầu tiên (ưu tiên `.txt`).<br>2. Click tải về và chờ bằng `WebDriverWait` + `os.path.exists()`. | Tệp lưu tự động vào thư mục đích, không còn đuôi `.crdownload`, dung lượng `> 0` bytes (**PASSED**). |
+| **TC05** | `test_download_second_file` | Positive (Functional) | Chọn liên kết tệp thứ hai (ưu tiên định dạng khác `.txt`), click tải về và kiểm tra trên ổ đĩa. | Tệp thứ hai tồn tại trong thư mục tải xuống, dung lượng `> 0` bytes và khớp tên gốc (**PASSED**). |
+| **TC06** | `test_download_non_existent_file_negative` | Negative (Error Handling) | Điều hướng thẳng tới URL không tồn tại `.../download/tep_khong_ton_tai_99999.txt`. | Máy chủ trả về trang lỗi (`"Not Found"`) và `os.path.exists()` trả về `False` — không lưu tệp rác (**PASSED**). |
 
 ---
 
-## Bảng tổng hợp Test Cases
+# WEEK 9: Xác thực Basic & Digest (`/basic_auth`, `/digest_auth`)
 
-| Mã TC | Tên kịch bản kiểm thử | Hàm Pytest tương ứng | Phân loại |
-| :--- | :--- | :--- | :--- |
-| **TC01** | Xóa và thêm lại Checkbox động | `test_dynamic_checkbox_remove_and_add` | Positive (DOM Manipulation) |
-| **TC02** | Kích hoạt ô nhập liệu và nhập văn bản | `test_dynamic_input_enable_and_send_keys` | Positive (Functional) |
-| **TC03** | Vô hiệu hóa lại ô nhập liệu bằng điều kiện chờ tự viết (`__call__`) | `test_dynamic_input_disable_with_custom_wait` | Positive (Custom Wait) |
-| **TC04** | Cố tình nhập văn bản khi ô input đang bị khóa | `test_dynamic_input_send_keys_when_disabled_negative` | Negative (Error Handling) |
-| **TC05** | Trạng thái điều khiển động không được lưu sau khi tải lại trang | `test_dynamic_controls_not_persisted_after_refresh` | Negative / Non-Persistence |
+## 1. Các hàm & kỹ thuật sử dụng (Cách dùng & Tác dụng)
 
----
+| Hàm / Thuộc tính | Cách dùng trong code | Tác dụng & Giải thích |
+| :--- | :--- | :--- |
+| `driver.get("https://user:pass@...")` | `driver.get("https://admin:admin@the-internet.herokuapp.com/basic_auth")` | Nhúng trực tiếp tài khoản và mật khẩu vào URL để trình duyệt tự động gửi thông tin xác thực HTTP Basic/Digest mà không cần thao tác trên popup hệ thống. |
+| `driver.title` | `assert driver.title == "The Internet"` | Lấy tiêu đề tab hiện tại của trình duyệt để xác nhận đã vào đúng trang bên trong hay đang ở trang lỗi. |
+| `driver.page_source` | `assert "Congratulations" in driver.page_source` | Lấy toàn bộ mã nguồn HTML hiện tại của trang để kiểm tra sự xuất hiện (hoặc vắng mặt) của nội dung bảo mật. |
+| `driver.current_url` | `assert driver.current_url == f"{BASE_URL}/{endpoint}"` | Lấy địa chỉ URL thực tế trên thanh địa chỉ sau khi điều hướng (trình duyệt tự ẩn phần `admin:admin@` sau khi xác thực xong). |
+| `driver.find_element()` & `.text` | `driver.find_element(By.CSS_SELECTOR, ".example p").text` | Định vị thẻ tiêu đề `h3` và đoạn văn bản `.example p`, trích xuất chuỗi nội dung hiển thị để đối chiếu. |
+| `driver.get_log("performance")` | `logs = driver.get_log("performance")` | Đọc nhật ký mạng (Chrome DevTools Performance Log) để bóc tách mã trạng thái HTTP thực tế (`200 OK` hoặc `401 Unauthorized`) từ server trả về. |
+| `@pytest.mark.parametrize` | `@pytest.mark.parametrize("endpoint", ["basic_auth", "digest_auth"])` | Tham số hóa hàm kiểm thử để dùng chung 1 đoạn logic cho cả 2 endpoint `/basic_auth` và `/digest_auth`, tránh lặp code. |
 
-## Chi tiết từng kịch bản kiểm thử
+## 2. Kịch bản kiểm thử trên `/basic_auth` & `/digest_auth` (`test_auth.py`)
+- **Thao tác khởi tạo chung:** Xóa log mạng cũ bằng `driver.get_log("performance")`, điều hướng tới endpoint tương ứng (`/basic_auth` hoặc `/digest_auth`), kiểm tra nội dung giao diện và mã HTTP response.
 
-### TC01: Xóa và thêm lại Checkbox động (Positive)
-
-- **Hàm tự động hóa:** `test_dynamic_checkbox_remove_and_add`
-- **URL:** `https://the-internet.herokuapp.com/dynamic_controls`
-- **Mục tiêu:** Xác nhận thao tác bấm nút `Remove` xóa hoàn toàn checkbox khỏi cây DOM và bấm `Add` khôi phục lại checkbox sau khi tiến trình bất đồng bộ hoàn tất.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.element_to_be_clickable`, `EC.invisibility_of_element_located`, `EC.text_to_be_present_in_element`, `is_enabled()`, `click()`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome khởi chạy thành công và mở trang `/dynamic_controls`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang `/dynamic_controls` và kiểm tra checkbox ban đầu | `checkbox.is_enabled()` | Checkbox hiển thị, `is_enabled()` trả về `True`, nút hiển thị nhãn `"Remove"`. |
-| 2 | Bấm nút **Remove** và chờ hiệu ứng xử lý xong | `remove_btn.click()` | Thanh `#loading` biến mất, checkbox biến mất khỏi DOM (`invisibility_of_element_located`), hiển thị thông báo `"It's gone!"`. |
-| 3 | Bấm nút **Add** và chờ hiệu ứng xử lý xong | `add_btn.click()` | Thanh `#loading` biến mất, checkbox xuất hiện lại và sẵn sàng tương tác (`element_to_be_clickable`), hiển thị thông báo `"It's back!"`. |
+| Mã TC | Hàm Pytest & Tham số | Phân loại | Dữ liệu đầu vào (URL) | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC01**<br>**TC02** | `test_auth_valid[basic_auth]`<br>`test_auth_valid[digest_auth]` | Positive | Truyền tài khoản hợp lệ:<br>`https://admin:admin@.../{endpoint}` | - Nhận mã HTTP `200`.<br>- `h3.text` là `"Basic Auth"` / `"Digest Auth"`.<br>- `.example p` chứa `"Congratulations! You must have the proper credentials."`.<br>- `driver.title == "The Internet"`. |
+| **TC03**<br>**TC04** | `test_auth_invalid[basic_auth]`<br>`test_auth_invalid[digest_auth]` | Negative | Truyền tài khoản sai:<br>`https://wrong:wrong@.../{endpoint}` | - Server từ chối với mã HTTP `401`.<br>- `"Congratulations"` không có trong `page_source`.<br>- `driver.title != "The Internet"`. |
+| **TC05**<br>**TC06** | `test_auth_no_credentials[basic_auth]`<br>`test_auth_no_credentials[digest_auth]` | Negative | Truy cập ẩn danh không kèm tài khoản:<br>`https://.../{endpoint}` | - Server từ chối truy cập với mã HTTP `401`.<br>- `"Congratulations"` không xuất hiện trong `page_source`. |
 
 ---
 
-### TC02: Kích hoạt ô nhập liệu và nhập văn bản (Positive)
-
-- **Hàm tự động hóa:** `test_dynamic_input_enable_and_send_keys`
-- **URL:** `https://the-internet.herokuapp.com/dynamic_controls`
-- **Mục tiêu:** Xác nhận ô nhập liệu mặc định bị vô hiệu hóa (`disabled`), sau khi bấm `Enable` sẽ cho phép người dùng nhập văn bản bình thường.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `is_enabled()`, `EC.element_to_be_clickable`, `EC.invisibility_of_element_located`, `EC.text_to_be_present_in_element`, `send_keys()`.
-- **Điều kiện tiên quyết:** Trang `/dynamic_controls` ở trạng thái mặc định ban đầu.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Kiểm tra trạng thái mặc định của ô nhập liệu | `input_box.is_enabled()` | Trả về `False` (ô input bị khóa), nút hiển thị nhãn `"Enable"`. |
-| 2 | Bấm nút **Enable** và chờ quá trình mở khóa | `enable_btn.click()` | Thanh `#loading` ẩn đi, `enabled_input.is_enabled()` chuyển thành `True`, hiển thị thông báo `"It's enabled!"`. |
-| 3 | Nhập chuỗi ký tự vào ô nhập liệu | `send_keys("Selenium Dynamic Controls")` | Ô input nhận đúng giá trị `"Selenium Dynamic Controls"`. |
-
----
-
-### TC03: Vô hiệu hóa lại ô nhập liệu bằng điều kiện chờ tự viết (Positive)
-
-- **Hàm tự động hóa:** `test_dynamic_input_disable_with_custom_wait`
-- **URL:** `https://the-internet.herokuapp.com/dynamic_controls`
-- **Mục tiêu:** Kiểm tra cơ chế chờ tùy chỉnh (`__call__`) trong `WebDriverWait` để đợi ô input chuyển từ trạng thái bật sang tắt sau khi bấm `Disable`, đồng thời đảm bảo dữ liệu đã nhập vẫn được giữ nguyên.
-- **Hàm / Kỹ thuật Selenium sử dụng:** Lớp điều kiện chờ tự viết `element_to_be_disabled` (`__call__`), `WebDriverWait`, `is_enabled()`, `EC.invisibility_of_element_located`, `EC.text_to_be_present_in_element`, `send_keys()`.
-- **Điều kiện tiên quyết:** Ô input đã được bấm `Enable` và nhập sẵn chuỗi `"Du lieu da nhap"`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Mở khóa ô input và nhập văn bản mẫu | `send_keys("Du lieu da nhap")` | Ô input ở trạng thái `is_enabled() == True` và chứa giá trị `"Du lieu da nhap"`. |
-| 2 | Bấm nút **Disable** và chờ bằng lớp `element_to_be_disabled` | `wait.until(element_to_be_disabled(input_locator))` | Điều kiện chờ tự viết (`__call__`) đợi thành công đến khi phần tử bị vô hiệu hóa. |
-| 3 | Kiểm tra trạng thái khóa và dữ liệu bên trong ô input | `disabled_input.is_enabled()`, `get_attribute("value")` | `is_enabled()` trả về `False`, hiện thông báo `"It's disabled!"`, văn bản `"Du lieu da nhap"` vẫn giữ nguyên. |
-
----
-
-### TC04: Cố tình nhập văn bản khi ô input đang bị khóa (Negative)
-
-- **Hàm tự động hóa:** `test_dynamic_input_send_keys_when_disabled_negative`
-- **URL:** `https://the-internet.herokuapp.com/dynamic_controls`
-- **Mục tiêu:** Xác nhận khi người dùng chưa bấm `Enable`, Selenium sẽ chặn thao tác nhập liệu vào ô input đang bị khóa và ném ra ngoại lệ `ElementNotInteractableException`.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `is_enabled()`, `send_keys()`, `pytest.raises(ElementNotInteractableException)`.
-- **Điều kiện tiên quyết:** Trang `/dynamic_controls` tải xong ở trạng thái mặc định (chưa bấm `Enable`).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Tìm ô nhập liệu và xác nhận trạng thái khóa | `input_box.is_enabled()` | Trả về `False`. |
-| 2 | Gọi trực tiếp `send_keys()` vào ô input bị khóa | `input_box.send_keys("Nhap khi dang khoa")` | Ném ngoại lệ `ElementNotInteractableException` và giá trị ô input vẫn rỗng (`""`). |
-
----
-
-### TC05: Trạng thái điều khiển động không được lưu sau khi tải lại trang (Negative / Non-Persistence)
-
-- **Hàm tự động hóa:** `test_dynamic_controls_not_persisted_after_refresh`
-- **URL:** `https://the-internet.herokuapp.com/dynamic_controls`
-- **Mục tiêu:** Xác nhận mọi thay đổi bất đồng bộ trên trang (xóa checkbox, mở khóa ô input) sẽ bị mất khi người dùng tải lại trang (`driver.refresh()`).
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.element_to_be_clickable`, `EC.invisibility_of_element_located`, `is_enabled()`, `driver.refresh()`.
-- **Điều kiện tiên quyết:** Trang `/dynamic_controls` ở trạng thái mặc định ban đầu.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Bấm **Remove** ở khu vực checkbox và **Enable** ở khu vực input | `remove_btn.click()`, `enable_btn.click()` | Checkbox biến mất khỏi DOM và ô input chuyển sang trạng thái `is_enabled() == True`. |
-| 2 | Tải lại trang trình duyệt | `driver.refresh()` | Trình duyệt tải lại toàn bộ trang và khởi tạo lại DOM gốc. |
-| 3 | Kiểm tra trạng thái cả 2 khu vực sau khi tải lại trang | `checkbox_after.is_enabled()`, `input_after.is_enabled()` | Checkbox xuất hiện trở lại (`True`), ô input quay về trạng thái bị khóa (`False`), thông báo `#message` biến mất. |
-
-
-
-# WEEK 8: Đặc tả Kịch bản Kiểm thử (Test Cases) – Đẩy & Tải File (Upload & Download)
-
-- **Hệ thống kiểm thử (AUT):** [The Internet Herokuapp](https://the-internet.herokuapp.com)
-- **Màn hình / Endpoint:** `/upload`, `/download`
-- **Tệp mã nguồn kiểm thử:** `test_upload.py` (TC01–TC03), `test_download.py` (TC04–TC06)
-- **Công cụ & Framework:** Python, Selenium WebDriver, Pytest
-- **Hàm / Kỹ thuật đặc tả áp dụng:** `send_keys`, `os.path.abspath`, `ChromeOptions`, `add_experimental_option`, `WebDriverWait`, `os.path.exists`
-
----
-
-## Bảng tổng hợp Test Cases
-
-| Mã TC | Tên kịch bản kiểm thử | Hàm Pytest & Tệp nguồn | Phân loại | Kết quả Pytest kỳ vọng |
-| :--- | :--- | :--- | :--- | :---: |
-| **TC01** | Tải lên tệp văn bản hợp lệ (`.txt`) | `test_upload_valid_file` (`test_upload.py`) | Positive (Happy Path) | **PASSED** |
-| **TC02** | Bấm Upload khi chưa chọn tệp nào | `test_upload_empty_file_fail_case` (`test_upload.py`) | Negative / Fail Case | **FAILED** |
-| **TC03** | Tải lên tệp định dạng thực thi không hợp lệ (`.exe`) | `test_upload_invalid_file_fail_case` (`test_upload.py`) | Negative / Fail Case | **FAILED** |
-| **TC04** | Tải xuống tệp đầu tiên trong danh sách | `test_download_first_file` (`test_download.py`) | Positive (Happy Path) | **PASSED** |
-| **TC05** | Tải xuống tệp thứ hai khác trong danh sách | `test_download_second_file` (`test_download.py`) | Positive (Functional) | **PASSED** |
-| **TC06** | Truy cập URL tải tệp không tồn tại trên máy chủ | `test_download_non_existent_file_negative` (`test_download.py`) | Negative (Error Handling) | **PASSED** |
-
----
-
-## Phần A: Chức năng Đẩy tệp lên (`test_upload.py` – `/upload`)
-
-### TC01: Tải lên tệp văn bản hợp lệ (Positive)
-
-- **Hàm tự động hóa:** `test_upload_valid_file`
-- **URL:** `https://the-internet.herokuapp.com/upload`
-- **Mục tiêu:** Xác nhận người dùng có thể chọn một tệp `.txt` hợp lệ, tải lên máy chủ và nhận thông báo thành công cùng đúng tên tệp đã gửi.
-- **Hàm Selenium / Python sử dụng:** `os.path.abspath`, `os.path.exists`, `WebDriverWait`, `EC.presence_of_element_located`, `send_keys`, `EC.visibility_of_element_located`.
-- **Điều kiện tiên quyết:** Tệp tạm `kiem_thu_nhom08.txt` được tạo sẵn và tồn tại trên hệ thống (`os.path.exists(file_path) == True`).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang `/upload` và truyền đường dẫn tệp vào ô chọn tệp | `file_input.send_keys(file_path)` | Ô `#file-upload` nhận đúng đường dẫn tuyệt đối của tệp `kiem_thu_nhom08.txt`. |
-| 2 | Bấm nút **Upload** để gửi biểu mẫu lên máy chủ | `upload_button.click()` | Trình duyệt gửi yêu cầu tải tệp lên và chuyển sang trang kết quả. |
-| 3 | Kiểm tra tiêu đề và tên tệp hiển thị trên trang kết quả | `h3`, `#uploaded-files` | Tiêu đề hiển thị `"File Uploaded!"` và `#uploaded-files` hiển thị chính xác `"kiem_thu_nhom08.txt"` (**PASSED**). |
-
----
-
-### TC02: Bấm Upload khi chưa chọn tệp nào (Fail Case)
-
-- **Hàm tự động hóa:** `test_upload_empty_file_fail_case`
-- **URL:** `https://the-internet.herokuapp.com/upload`
-- **Mục tiêu:** Kiểm tra khả năng ràng buộc dữ liệu đầu vào khi người dùng bỏ trống ô chọn tệp và bấm nút `Upload`.
-- **Hàm Selenium / Python sử dụng:** `WebDriverWait`, `EC.element_to_be_clickable`, `click()`.
-- **Điều kiện tiên quyết:** Trang `/upload` tải xong ở trạng thái mặc định (chưa chọn tệp).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Mở trang `/upload` và để trống ô `#file-upload` | Không gọi `send_keys` | Ô chọn tệp ở trạng thái rỗng (`No file chosen`). |
-| 2 | Bấm trực tiếp vào nút **Upload** | `upload_button.click()` | Hệ thống phải chặn gửi biểu mẫu và hiển thị thông báo `"No file was chosen"`. *(Thực tế: máy chủ lỗi 500 `"Internal Server Error"` $\rightarrow$ Pytest báo **FAILED**)*. |
-
----
-
-### TC03: Tải lên tệp định dạng thực thi không hợp lệ `.exe` (Fail Case)
-
-- **Hàm tự động hóa:** `test_upload_invalid_file_fail_case`
-- **URL:** `https://the-internet.herokuapp.com/upload`
-- **Mục tiêu:** Kiểm tra hệ thống có từ chối tệp thực thi nguy hiểm (`.exe`) khi người dùng cố tình tải lên hay không.
-- **Hàm Selenium / Python sử dụng:** `os.path.abspath`, `os.path.exists`, `WebDriverWait`, `send_keys`, `EC.visibility_of_element_located`.
-- **Điều kiện tiên quyết:** Tệp thử nghiệm `virus_gia.exe` được tạo trong thư mục tạm `tmp_path`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Truyền đường dẫn tuyệt đối của tệp `virus_gia.exe` vào `#file-upload` | `file_input.send_keys(file_path)` | Ô chọn tệp nhận đường dẫn tệp `virus_gia.exe`. |
-| 2 | Bấm nút **Upload** và kiểm tra thông báo phản hồi | `upload_button.click()`, kiểm tra thẻ `h3` | Hệ thống phải từ chối tệp `.exe` và báo `"Unsupported file format"`. *(Thực tế: trang mẫu chấp nhận mọi loại tệp và hiện `"File Uploaded!"` $\rightarrow$ Pytest báo **FAILED**)*. |
-
----
-
-## Phần B: Chức năng Tải tệp xuống (`test_download.py` – `/download`)
-
-### TC04: Tải xuống tệp đầu tiên trong danh sách (Positive)
-
-- **Hàm tự động hóa:** `test_download_first_file`
-- **URL:** `https://the-internet.herokuapp.com/download`
-- **Mục tiêu:** Xác nhận trình duyệt tự động tải tệp về thư mục cấu hình mà không hiện hộp thoại lưu file và tệp tải về có dữ liệu hợp lệ.
-- **Hàm Selenium / Python sử dụng:** `ChromeOptions`, `add_experimental_option`, `WebDriverWait`, `os.path.abspath`, `os.path.exists`.
-- **Điều kiện tiên quyết:** `ChromeOptions` đã cấu hình `download.default_directory` trỏ về thư mục tạm và `download.prompt_for_download = False`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới `/download` và lấy danh sách liên kết tệp | `#content .example a` | Hiển thị danh sách liên kết tệp; chọn tệp đầu tiên (ưu tiên `.txt`). |
-| 2 | Click vào liên kết tệp để bắt đầu tải xuống | `target_link.click()` | Trình duyệt tự động tải tệp mà không mở cửa sổ chọn thư mục. |
-| 3 | Chờ quá trình tải hoàn tất và kiểm tra tệp trên ổ đĩa | `os.path.exists(expected_path)` | Tệp xuất hiện tại `download_dir`, không còn đuôi `.crdownload` và dung lượng `> 0` bytes (**PASSED**). |
-
----
-
-### TC05: Tải xuống tệp thứ hai khác trong danh sách (Positive)
-
-- **Hàm tự động hóa:** `test_download_second_file`
-- **URL:** `https://the-internet.herokuapp.com/download`
-- **Mục tiêu:** Xác nhận khả năng tải xuống một tệp khác (khác với tệp ở TC04) và lưu đúng tên tệp gốc trên hệ thống tệp cục bộ.
-- **Hàm Selenium / Python sử dụng:** `ChromeOptions`, `add_experimental_option`, `WebDriverWait`, `os.path.abspath`, `os.path.exists`.
-- **Điều kiện tiên quyết:** Trang `/download` có tối thiểu 2 liên kết tệp tải xuống.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Mở trang `/download` và chọn liên kết tệp thứ hai | `links` (ưu tiên định dạng khác `.txt` nếu có) | Lấy được tên tệp thứ hai và đường dẫn đích tuyệt đối `expected_path`. |
-| 2 | Click liên kết tệp thứ hai và chờ tệp ghi xong xuống đĩa | `target_link.click()`, `os.path.exists(expected_path)` | Tệp tồn tại trong thư mục tải xuống, dung lượng `> 0` bytes và tên tệp khớp với liên kết trên web (**PASSED**). |
-
----
-
-### TC06: Truy cập URL tải tệp không tồn tại trên máy chủ (Negative)
-
-- **Hàm tự động hóa:** `test_download_non_existent_file_negative`
-- **URL:** `https://the-internet.herokuapp.com/download/tep_khong_ton_tai_99999.txt`
-- **Mục tiêu:** Xác nhận khi người dùng truy cập một đường dẫn tải tệp không tồn tại, máy chủ trả về thông báo lỗi và trình duyệt không lưu tệp rỗng/lỗi về thư mục cục bộ.
-- **Hàm Selenium / Python sử dụng:** `WebDriverWait`, `os.path.abspath`, `os.path.exists`.
-- **Điều kiện tiên quyết:** Tên tệp `tep_khong_ton_tai_99999.txt` không tồn tại trên máy chủ.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng trực tiếp tới URL của tệp không tồn tại | `driver.get(".../download/tep_khong_ton_tai_99999.txt")` | Máy chủ phản hồi trang lỗi (`"Not Found"` hoặc `"Internal Server Error"`). |
-| 2 | Kiểm tra thư mục tải xuống cục bộ | `os.path.exists(expected_path)` | Trả về `False` — không có tệp nào được lưu về máy (**PASSED**). |
-
-
-
-# WEEK 9: Đặc tả Kịch bản Kiểm thử (Test Cases) – Xác thực Basic & Digest
-
-- **Hệ thống kiểm thử (AUT):** [The Internet Herokuapp](https://the-internet.herokuapp.com)
-- **Màn hình / Endpoint:** `/basic_auth`, `/digest_auth`
-- **Tệp mã nguồn kiểm thử:** `test_auth.py`
-- **Công cụ & Framework:** Python, Selenium WebDriver, Pytest, Chrome Performance Logging
-- **Hàm / Thuộc tính đặc tả áp dụng:** `get (URL dạng https://user:pass@...)`, `title`, `page_source`, `current_url`, `find_element`, `text`
-
----
-
-## Bảng tổng hợp Test Cases
-
-| Mã TC | Tên kịch bản kiểm thử | Hàm Pytest & Tham số | Phân loại | Kết quả kỳ vọng |
-| :--- | :--- | :--- | :--- | :---: |
-| **TC01** | Xác thực Basic Auth với tài khoản hợp lệ (`admin:admin`) | `test_auth_valid[basic_auth]` | Positive | **PASSED** |
-| **TC02** | Xác thực Digest Auth với tài khoản hợp lệ (`admin:admin`) | `test_auth_valid[digest_auth]` | Positive | **PASSED** |
-| **TC03** | Xác thực Basic Auth với tài khoản không hợp lệ (`wrong:wrong`) | `test_auth_invalid[basic_auth]` | Negative | **PASSED** |
-| **TC04** | Xác thực Digest Auth với tài khoản không hợp lệ (`wrong:wrong`) | `test_auth_invalid[digest_auth]` | Negative | **PASSED** |
-| **TC05** | Truy cập `/basic_auth` không kèm thông tin đăng nhập | `test_auth_no_credentials[basic_auth]` | Negative | **PASSED** |
-| **TC06** | Truy cập `/digest_auth` không kèm thông tin đăng nhập | `test_auth_no_credentials[digest_auth]` | Negative | **PASSED** |
-
----
-
-## Chi tiết từng nhóm kịch bản kiểm thử
-
-### TC01 & TC02: Xác thực thành công với thông tin hợp lệ (`admin:admin`)
-
-- **Hàm tự động hóa:** `test_auth_valid[basic_auth]` (TC01), `test_auth_valid[digest_auth]` (TC02)
-- **URL:** `https://admin:admin@the-internet.herokuapp.com/basic_auth` và `/digest_auth`
-- **Mục tiêu:** Xác nhận trình duyệt gửi thông tin xác thực qua URL thành công, máy chủ trả về mã HTTP `200` và hiển thị đầy đủ nội dung trang được bảo vệ.
-- **Hàm / Thuộc tính sử dụng:** `driver.get()`, `find_element()`, `.text`, `driver.title`, `driver.page_source`, `driver.current_url`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome bật `goog:loggingPrefs` (`performance: ALL`).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới URL có chèn sẵn tài khoản hợp lệ | `driver.get("https://admin:admin@.../basic_auth")` | Trình duyệt tự động xác thực và tải trang thành công. |
-| 2 | Định vị thẻ tiêu đề `h3` và đoạn văn bản `.example p` | `find_element()`, `.text` | `h3.text` là `"Basic Auth"` (hoặc `"Digest Auth"`), `p.text` chứa `"Congratulations! You must have the proper credentials."`. |
-| 3 | Kiểm tra thông tin trang và mã trạng thái HTTP | `title`, `page_source`, `current_url`, Performance Log | `title == "The Internet"`, `current_url` khớp endpoint (đã ẩn `admin:admin@`), nhận mã HTTP `200`. |
-
----
-
-### TC03 & TC04: Từ chối truy cập khi thông tin đăng nhập sai (`wrong:wrong`)
-
-- **Hàm tự động hóa:** `test_auth_invalid[basic_auth]` (TC03), `test_auth_invalid[digest_auth]` (TC04)
-- **URL:** `https://wrong:wrong@the-internet.herokuapp.com/basic_auth` và `/digest_auth`
-- **Mục tiêu:** Xác nhận khi người dùng cung cấp sai tên đăng nhập hoặc mật khẩu, máy chủ từ chối xác thực với mã lỗi HTTP `401 Unauthorized` và không hiển thị nội dung bảo mật.
-- **Hàm / Thuộc tính sử dụng:** `driver.get()`, `driver.page_source`, `driver.title`, `driver.current_url`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome bật `goog:loggingPrefs` (`performance: ALL`).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới URL kèm tài khoản không hợp lệ | `driver.get("https://wrong:wrong@.../basic_auth")` | Máy chủ từ chối thông tin xác thực sai. |
-| 2 | Kiểm tra mã HTTP response và nội dung trang | Performance Log, `page_source`, `title`, `current_url` | Nhận mã HTTP `401`, `"Congratulations"` không có trong `page_source`, `title != "The Internet"`. |
-
----
-
-### TC05 & TC06: Từ chối truy cập khi không cung cấp thông tin đăng nhập
-
-- **Hàm tự động hóa:** `test_auth_no_credentials[basic_auth]` (TC05), `test_auth_no_credentials[digest_auth]` (TC06)
-- **URL:** `https://the-internet.herokuapp.com/basic_auth` và `/digest_auth`
-- **Mục tiêu:** Xác nhận hệ thống không cho phép truy cập ẩn danh vào các endpoint yêu cầu xác thực Basic/Digest.
-- **Hàm / Thuộc tính sử dụng:** `driver.get()`, `driver.page_source`, `driver.current_url`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome ở phiên làm việc mới (chưa lưu cache thông tin đăng nhập).
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Truy cập trực tiếp URL không chứa `user:pass@` | `driver.get("https://.../basic_auth")` | Máy chủ yêu cầu xác thực và phản hồi mã lỗi `401`. |
-| 2 | Kiểm tra mã HTTP response và nội dung mã nguồn trang | Performance Log, `page_source`, `current_url` | Nhận mã HTTP `401`, `"Congratulations"` không xuất hiện trong `page_source`. |
-
-
-# WEEK 10:  Đặc tả Kịch bản Kiểm thử (Test Cases) – Shadow DOM (`/shadowdom`)
-
-- **Tuần / Nhóm thực hiện:** Tuần 10 – Team W2 (`kttd-C06-N08`)
-- **Hệ thống kiểm thử (AUT):** [The Internet Herokuapp](https://the-internet.herokuapp.com)
-- **Màn hình / Endpoint:** `/shadowdom`
-- **Tệp mã nguồn kiểm thử:** `test_shadowdom.py`
-- **Công cụ & Framework:** Python, Selenium WebDriver (Selenium 4 ShadowRoot API), Pytest
-- **Cơ chế đồng bộ:** Explicit Wait (`WebDriverWait` + `expected_conditions`, tuyệt đối không dùng `time.sleep()`)
-- **Hàm / Kỹ thuật đặc tả áp dụng:** `shadow_root`, `find_element(By.CSS_SELECTOR)`, `find_elements`, `text`, `execute_script`
-
----
-
-## Bảng tổng hợp Test Cases
-
-| Mã TC | Tên kịch bản kiểm thử | Hàm Pytest tương ứng | Phụ trách (Issue) | Phân loại | Kết quả kỳ vọng |
-| :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC01-1** | Smoke Test: Truy cập `.shadow_root` và kiểm tra văn bản chính | `test_shadow_dom_smoke_primary_text` | Phùng Dũng (`dungcan2k5`) – Issue 1 | Positive (Smoke) | **PASSED** |
-| **TC01-2** | Smoke Test: Kiểm tra cấu trúc Shadow Host `my-paragraph` và thẻ `<slot>` | `test_shadow_dom_host_and_slot_structure` | Phùng Dũng (`dungcan2k5`) – Issue 1 | Positive (Smoke / UI) | **PASSED** |
-| **TC02-1** | Kiểm tra đa phần tử Shadow Host và nội dung chiếu (projected) qua `<slot>` | `test_shadow_dom_multiple_elements_and_slots` | Ngô Quyết Thắng (`nqthang05`) – Issue 2 | Positive (Functional) | **PASSED** |
-| **TC02-2** | Truy xuất và kiểm tra các phần tử danh sách lồng nhau (`<li>`) trong `<slot>` | `test_shadow_dom_nested_list_items` | Ngô Quyết Thắng (`nqthang05`) – Issue 2 | Positive (Functional) | **PASSED** |
-| **TC03** | Đối chiếu chéo dữ liệu Shadow DOM giữa JavaScript `execute_script()` và `.shadow_root` | `test_shadow_dom_js_execute_script_parity` | Nguyễn Phúc Hưng (`ismehwngg`) – Issue 3 | Positive (Cross-Check) | **PASSED** |
-| **TC04-1** | Kiểm tra tính đóng gói DOM: Tìm phần tử trong Shadow DOM từ Light DOM | `test_shadow_dom_outer_dom_isolation_negative` | Lê Thị Nga (`Nga Thi Le`) – Issue 4 | Negative (Isolation) | **PASSED** |
-| **TC04-2** | Xử lý selector không tồn tại và sai cú pháp CSS bên trong `shadow_root` | `test_shadow_dom_invalid_selector_negative` | Lê Thị Nga (`Nga Thi Le`) – Issue 4 | Negative (Error Handling) | **PASSED** |
-
----
-
-## Chi tiết từng kịch bản kiểm thử
-
-### Issue 1 – Smoke Test & Cấu trúc Shadow Root cơ bản (Phùng Dũng – `dungcan2k5`)
-
-#### TC01-1: Truy cập `.shadow_root` và kiểm tra văn bản chính (Positive)
-
-- **Hàm tự động hóa:** `test_shadow_dom_smoke_primary_text`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác nhận Selenium 4 có thể định vị phần tử chủ (Shadow Host) `my-paragraph`, mở quyền truy cập vào `.shadow_root` và đọc đúng văn bản hiển thị bên trong thẻ `<p>`.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.presence_of_element_located`, `By.CSS_SELECTOR`, `.shadow_root`, `find_element()`, `.text`.
-- **Điều kiện tiên quyết:** Trình duyệt Chrome khởi chạy thành công và kết nối được tới `/shadowdom`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới trang `/shadowdom` và chờ Shadow Host đầu tiên xuất hiện | `By.CSS_SELECTOR, "my-paragraph"` | Phần tử `<my-paragraph>` đầu tiên xuất hiện trên cây DOM. |
-| 2 | Truy cập thuộc tính `.shadow_root` của phần tử chủ | `shadow_host.shadow_root` | Trả về đối tượng `ShadowRoot` hợp lệ (khác `None`). |
-| 3 | Tìm thẻ `<p>` bên trong `shadow_root` và đọc nội dung văn bản | `shadow_root.find_element(By.CSS_SELECTOR, "p").text` | Văn bản hiển thị khớp chính xác `"Let's have some different text!"`. |
-
----
-
-#### TC01-2: Kiểm tra cấu trúc Shadow Host `my-paragraph` và thẻ `<slot>` (Positive)
-
-- **Hàm tự động hóa:** `test_shadow_dom_host_and_slot_structure`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác nhận tiêu đề trang, tổng số lượng phần tử chủ `my-paragraph` trên trang và cấu trúc thẻ `<slot name='my-text'>` bên trong Shadow Root đầu tiên.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.visibility_of_element_located`, `EC.presence_of_all_elements_located`, `By.CSS_SELECTOR`, `.shadow_root`, `find_element()`, `get_attribute()`, `.text`.
-- **Điều kiện tiên quyết:** Trang `/shadowdom` tải hoàn tất toàn bộ phần tử DOM và Shadow DOM.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Mở trang `/shadowdom` và kiểm tra tiêu đề chính `<h1>` | `By.CSS_SELECTOR, "h1"` | Tiêu đề hiển thị là `"Simple template"`. |
-| 2 | Đếm toàn bộ các phần tử chủ `my-paragraph` trên trang | `EC.presence_of_all_elements_located((By.CSS_SELECTOR, "my-paragraph"))` | Tìm thấy đúng **2** phần tử `<my-paragraph>`. |
-| 3 | Truy cập `shadow_hosts[0].shadow_root` và định vị thẻ `<slot>` | `slot[name='my-text']` | Thuộc tính `name` bằng `"my-text"`, văn bản hiển thị là `"Let's have some different text!"` (và `textContent` gốc là `"My default text"`). |
-
----
-
-### Issue 2 – Kiểm thử đa phần tử & Slot Projection (Ngô Quyết Thắng – `nqthang05`)
-
-#### TC02-1: Kiểm tra đa phần tử Shadow Host và nội dung chiếu qua `<slot>` (Positive)
-
-- **Hàm tự động hóa:** `test_shadow_dom_multiple_elements_and_slots`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác nhận cả 2 Shadow Host `my-paragraph` đều chứa thẻ `<slot name='my-text'>` và kiểm tra chính xác loại thẻ HTML từ Light DOM được chiếu (projected) vào từng `<slot>` thông qua API `assignedElements({flatten: true})`.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `By.CSS_SELECTOR`, `.shadow_root`, `find_elements()`, `get_attribute()`, `execute_script()`, `.text`.
-- **Điều kiện tiên quyết:** Cả 2 phần tử `my-paragraph` và `shadow_root` tương ứng đã sẵn sàng trên DOM.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Chờ đủ 2 phần tử chủ `my-paragraph` xuất hiện trên trang | `_wait_for_shadow_hosts(driver, expected_count=2)` | Trả về danh sách gồm đúng **2** Shadow Host. |
-| 2 | Lấy danh sách thẻ `<slot>` trong Shadow Host 1 và truy xuất node được chiếu | `shadow_root.find_elements(By.CSS_SELECTOR, "slot")`, `assignedElements({flatten: true})` | Có 1 thẻ `<slot name='my-text'>`; node được chiếu là **1 thẻ `<span>`** có nội dung `"Let's have some different text!"`. |
-| 3 | Lấy danh sách thẻ `<slot>` trong Shadow Host 2 và truy xuất node được chiếu | `shadow_root.find_elements(By.CSS_SELECTOR, "slot")`, `assignedElements({flatten: true})` | Có 1 thẻ `<slot name='my-text'>`; node được chiếu là **1 thẻ danh sách `<ul>`**. |
-
----
-
-#### TC02-2: Truy xuất và kiểm tra các phần tử danh sách lồng nhau (`<li>`) trong `<slot>` (Positive)
-
-- **Hàm tự động hóa:** `test_shadow_dom_nested_list_items`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Kiểm tra khả năng tìm kiếm các phần tử con lồng nhau (`<li>`) bên trong khối danh sách `<ul>` được chiếu qua `<slot>` của Shadow Host thứ 2.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `.shadow_root`, `find_elements(By.CSS_SELECTOR, "li")`, `execute_script()`, `.text`.
-- **Điều kiện tiên quyết:** Shadow Host thứ 2 và thẻ `<slot>` bên trong đã tải xong.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Truy xuất các node được chiếu vào `<slot>` của `shadow_hosts[1]` | `_get_projected_elements(driver, slots[0])` | Lấy được phần tử danh sách `<ul>` được chiếu vào slot. |
-| 2 | Tìm tất cả phần tử `<li>` bên trong node danh sách bằng `find_elements` | `node.find_elements(By.CSS_SELECTOR, "li")` | Tìm thấy đúng **2** phần tử `<li>`. |
-| 3 | Kiểm tra thứ tự và nội dung văn bản của từng phần tử `<li>` | `[item.text.strip() for item in list_items]` | Danh sách văn bản khớp chính xác: `["Let's have some different text!", "In a list!"]`. |
-
----
-
-### Issue 3 – Duyệt Shadow DOM bằng JavaScript `execute_script()` (Nguyễn Phúc Hưng – `ismehwngg`)
-
-#### TC03: Đối chiếu chéo dữ liệu Shadow DOM giữa JS `execute_script()` và `.shadow_root` (Positive)
-
-- **Hàm tự động hóa:** `test_shadow_dom_js_execute_script_parity`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác nhận kết quả truy vấn các phần tử bên trong `shadowRoot` bằng mã JavaScript (`arguments[0].shadowRoot.querySelector(...)`) đồng nhất 100% với API `.shadow_root` thuần của Selenium 4 trên tất cả các Shadow Host.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.presence_of_all_elements_located`, `By.CSS_SELECTOR`, `driver.execute_script()`, `.shadow_root`, `find_element()`, `.text`.
-- **Điều kiện tiên quyết:** Trang `/shadowdom` tải đầy đủ 2 Shadow Host `my-paragraph`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Mở trang `/shadowdom` và chờ tất cả Shadow Host `my-paragraph` xuất hiện | `EC.presence_of_all_elements_located((By.CSS_SELECTOR, "my-paragraph"))` | Tìm thấy đủ **2** Shadow Host để duyệt kiểm tra. |
-| 2 | Truy vấn thẻ `<p>` trên từng host bằng cả `execute_script()` và `.shadow_root` | `querySelector('p')` vs `h.shadow_root.find_element(By.CSS_SELECTOR, "p")` | Văn bản `.text.strip()` của hai phương pháp khớp nhau hoàn toàn trên cả 2 host. |
-| 3 | Truy vấn thẻ `<slot name='my-text'>` bằng cả `execute_script()` và `.shadow_root` | `querySelector("slot[name='my-text']")` vs `h.shadow_root.find_element(...)` | Văn bản của thẻ `<slot>` lấy qua JS và Selenium thuần trùng khớp nhau trên cả 2 host. |
-
----
-
-### Issue 4 – Kiểm thử phủ định & Tính đóng gói DOM (Lê Thị Nga – `Nga Thi Le`)
-
-#### TC04-1: Kiểm tra tính đóng gói DOM khi tìm phần tử Shadow DOM từ Light DOM (Negative)
-
-- **Hàm tự động hóa:** `test_shadow_dom_outer_dom_isolation_negative`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác minh cơ chế đóng gói (encapsulation) của Shadow DOM: các lệnh tìm kiếm thông thường từ ngoài Light DOM (`driver.find_element`) không thể xuyên qua ranh giới Shadow Boundary để truy cập trực tiếp phần tử bên trong.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `EC.presence_of_element_located`, `driver.find_element(By.CSS_SELECTOR, ...)`, `pytest.raises(NoSuchElementException)`.
-- **Điều kiện tiên quyết:** Trang `/shadowdom` đã tải xong phần tử chủ `my-paragraph`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Điều hướng tới `/shadowdom` và chờ thẻ `my-paragraph` xuất hiện | `By.CSS_SELECTOR, "my-paragraph"` | Phần tử chủ tồn tại trên Light DOM. |
-| 2 | Gọi trực tiếp `driver.find_element()` để tìm thẻ `<p>` nằm trong `my-paragraph` | `driver.find_element(By.CSS_SELECTOR, "my-paragraph p")` | Trình duyệt không tìm thấy phần tử và ném ra ngoại lệ `NoSuchElementException` đúng kỳ vọng. |
-
----
-
-#### TC04-2: Xử lý selector không tồn tại và sai cú pháp CSS bên trong `shadow_root` (Negative)
-
-- **Hàm tự động hóa:** `test_shadow_dom_invalid_selector_negative`
-- **URL:** `https://the-internet.herokuapp.com/shadowdom`
-- **Mục tiêu:** Xác nhận `ShadowRoot` xử lý rõ ràng và ném đúng loại ngoại lệ của Selenium khi truyền vào bộ chọn CSS không khớp phần tử nào hoặc bộ chọn CSS bị sai cú pháp.
-- **Hàm / Kỹ thuật Selenium sử dụng:** `WebDriverWait`, `.shadow_root`, `shadow_root.find_element(By.CSS_SELECTOR, ...)`, `pytest.raises(NoSuchElementException)`, `pytest.raises(InvalidSelectorException)`.
-- **Điều kiện tiên quyết:** Truy cập được đối tượng `shadow_root` của phần tử `my-paragraph`.
-
-| Bước | Hành động thực hiện | Dữ liệu / Thao tác | Kết quả mong đợi |
-| :---: | :--- | :--- | :--- |
-| 1 | Tìm một class CSS không tồn tại bên trong `shadow_root` | `shadow_root.find_element(By.CSS_SELECTOR, ".non-existent-shadow-element")` | Ném ngoại lệ `NoSuchElementException`. |
-| 2 | Truyền một chuỗi CSS Selector sai cú pháp vào `shadow_root.find_element()` | `shadow_root.find_element(By.CSS_SELECTOR, "div[invalid==syntax")` | Ném ngoại lệ `InvalidSelectorException`. |
+# WEEK 10: Shadow DOM (`/shadowdom`)
+
+## 1. Các hàm & kỹ thuật sử dụng (Cách dùng & Tác dụng)
+
+| Hàm / Thuộc tính | Cách dùng trong code | Tác dụng & Giải thích |
+| :--- | :--- | :--- |
+| `shadow_host.shadow_root` | `shadow_root = shadow_host.shadow_root` | API chuẩn của Selenium 4 dùng để mở quyền truy cập vào cây DOM đóng gói (Shadow Root) bên trong phần tử chủ `<my-paragraph>`. |
+| `find_element(By.CSS_SELECTOR, ...)` | `shadow_root.find_element(By.CSS_SELECTOR, "p")` | Tìm 1 phần tử nằm **bên trong** `shadow_root` bằng CSS Selector (lưu ý: Shadow DOM chỉ hỗ trợ CSS Selector, không hỗ trợ XPath). |
+| `find_elements(By.CSS_SELECTOR, ...)` | `shadow_root.find_elements(By.CSS_SELECTOR, "slot")` | Tìm danh sách tất cả phần tử khớp bộ chọn CSS bên trong `shadow_root` hoặc bên trong danh sách `<ul>`. |
+| `.text` & `get_attribute("textContent")` | `paragraph.text.strip()`<br>`slot_element.get_attribute("textContent")` | `.text` lấy văn bản hiển thị thực tế trên màn hình (nội dung đã được chiếu qua `<slot>`); `get_attribute("textContent")` lấy chuỗi dự phòng mặc định (`"My default text"`) nằm gốc trong thẻ `<slot>`. |
+| `driver.execute_script()` | `driver.execute_script("return arguments[0].assignedElements({flatten: true});", slot_el)` | Thực thi mã JavaScript trực tiếp trên trình duyệt để lấy danh sách các phần tử thực tế từ Light DOM được chiếu vào thẻ `<slot>`, hoặc truy vấn `arguments[0].shadowRoot.querySelector(...)` để đối chiếu chéo với Selenium. |
+| `pytest.raises(...)` | `with pytest.raises(NoSuchElementException):` | Khẳng định đoạn code bên trong bắt buộc phải ném ra ngoại lệ chỉ định (dùng để kiểm tra tính đóng gói của Shadow DOM và lỗi sai cú pháp CSS). |
+
+## 2. Kịch bản kiểm thử trên `/shadowdom` (`test_shadowdom.py`)
+- **Thao tác khởi tạo chung:** Mở `https://the-internet.herokuapp.com/shadowdom` và chờ các phần tử chủ `<my-paragraph>` xuất hiện bằng `WebDriverWait`.
+
+| Mã TC | Hàm Pytest (Phụ trách) | Phân loại | Thao tác thực hiện trên `/shadowdom` | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- |
+| **TC01-1** | `test_shadow_dom_smoke_primary_text`<br>*(Phùng Dũng – Issue 1)* | Positive (Smoke) | Truy cập `shadow_host.shadow_root` của `<my-paragraph>` đầu tiên, tìm thẻ `<p>` và đọc `.text`. | Truy cập được `.shadow_root` và lấy đúng chuỗi `"Let's have some different text!"`. |
+| **TC01-2** | `test_shadow_dom_host_and_slot_structure`<br>*(Phùng Dũng – Issue 1)* | Positive (Smoke / UI) | Kiểm tra tiêu đề `h1`, đếm số lượng `<my-paragraph>` và kiểm tra thẻ `<slot name='my-text'>`. | - `h1.text == "Simple template"`, có đúng **2** `<my-paragraph>`.<br>- Thẻ `<slot>` có `name="my-text"` và `textContent` gốc là `"My default text"`. |
+| **TC02-1** | `test_shadow_dom_multiple_elements_and_slots`<br>*(Ngô Quyết Thắng – Issue 2)* | Positive (Functional) | Dùng `find_elements` lấy các thẻ `<slot>` ở cả 2 host và gọi `assignedElements({flatten: true})`. | - Host 1: `<slot>` nhận chiếu **1 thẻ `<span>`** chứa `"Let's have some different text!"`.<br>- Host 2: `<slot>` nhận chiếu **1 thẻ danh sách `<ul>`**. |
+| **TC02-2** | `test_shadow_dom_nested_list_items`<br>*(Ngô Quyết Thắng – Issue 2)* | Positive (Functional) | Từ thẻ `<ul>` được chiếu ở Host 2, dùng `find_elements(By.CSS_SELECTOR, "li")` lấy các mục con. | Tìm thấy đúng **2** thẻ `<li>` với nội dung lần lượt: `["Let's have some different text!", "In a list!"]`. |
+| **TC03** | `test_shadow_dom_js_execute_script_parity`<br>*(Nguyễn Phúc Hưng – Issue 3)* | Positive (Cross-Check) | Truy vấn `<p>` và `<slot>` trên cả 2 host bằng cả `execute_script("...shadowRoot.querySelector...")` và `.shadow_root`. | Văn bản lấy qua JavaScript và API `.shadow_root` của Selenium khớp nhau 100% trên cả 2 host. |
+| **TC04-1** | `test_shadow_dom_outer_dom_isolation_negative`<br>*(Lê Thị Nga – Issue 4)* | Negative (Isolation) | Gọi trực tiếp `driver.find_element(By.CSS_SELECTOR, "my-paragraph p")` từ ngoài Light DOM (không qua `.shadow_root`). | Selenium không thể xuyên qua ranh giới Shadow DOM và ném ra `NoSuchElementException`. |
+| **TC04-2** | `test_shadow_dom_invalid_selector_negative`<br>*(Lê Thị Nga – Issue 4)* | Negative (Error Handling) | Truyền selector không tồn tại (`.non-existent-shadow-element`) và selector sai cú pháp (`div[invalid==syntax`) vào `shadow_root.find_element()`. | Lần lượt ném ra `NoSuchElementException` và `InvalidSelectorException` đúng kỳ vọng. |
