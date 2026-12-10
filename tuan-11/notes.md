@@ -1,7 +1,7 @@
 # Ghi chú Tuần 11 – Refactor kiến trúc Page Object Model (POM)
 
 **Nhóm:** C06-N08  
-**Nhánh tuần:** `week-11`  
+**Nhánh tuần:** `week-11`
 
 ---
 
@@ -10,6 +10,7 @@
 ### 1.1. Phùng Dũng (`dungcan2k5`) – _Issue #79: Build BasePage, pytest fixtures & LoginPage using POM_
 
 #### Điều đã học
+
 - Thiết kế và triển khai khung kiến trúc **Page Object Model (POM)** lõi gói gọn hoàn toàn trong thư mục `tuan-11/`:
   - `tuan-11/pages/base_page.py`: Lớp `BasePage` đóng gói tập trung `WebDriverWait` + `expected_conditions` (`open`, `find`, `find_all`, `find_present`, `click`, `type_text`, `get_text`, `wait_for_url_contains`, `take_screenshot`) và bộ helper truy cập Shadow DOM (`get_shadow_root`, `find_in_shadow_root`, `find_all_in_shadow_root`, `get_shadow_text`) với 0 lệnh `time.sleep()`.
   - `tuan-11/conftest.py`: Chuẩn hóa fixture `driver` & `base_url` dùng chung cho toàn bộ bộ test POM trong `tuan-11/` (hỗ trợ `--headless` CLI flag, biến môi trường `HEADLESS=1`, tự bật headless trên CI/Linux, bật `goog:loggingPrefs` cho Auth tests, tự động `quit()` khi teardown và tự đăng ký `tuan-11/` vào `sys.path`).
@@ -17,6 +18,7 @@
 - Khởi tạo sẵn các file khung rỗng cho thành viên khác trong `tuan-11/` (`pages/checkboxes_page.py`, `pages/upload_page.py`, `pages/auth_page.py`, `pages/shadow_dom_page.py`, `test_checkboxes.py`, `test_upload.py`, `test_auth.py`, `test_shadow_dom.py`) và các class locator riêng biệt trong `tuan-11/locators.py` giúp cả nhóm làm song song trên `week-11` hạn chế tối đa xung đột khi merge.
 
 #### Ghi chú sử dụng AI
+
 - **Câu hỏi đã hỏi AI:** Khi đặt toàn bộ `pages/`, `conftest.py`, `locators.py` và các file `test_*.py` vào bên trong `tuan-11/` (không tạo file cấu hình ở thư mục cha), làm sao để chạy `pytest -v tuan-11/` từ thư mục gốc mà vẫn import được `from pages.login_page import LoginPage` không bị `ModuleNotFoundError`?
 - **Tóm tắt câu trả lời:** Pytest luôn nạp `tuan-11/conftest.py` trước khi thu thập các file test bên trong `tuan-11/`. Do đó, chỉ cần bổ sung `os.path.dirname(os.path.abspath(__file__))` vào `sys.path` ngay đầu `tuan-11/conftest.py` là mọi lệnh `pytest tuan-11/` từ gốc hay từ trong `tuan-11/` đều import được `pages` và `locators` mà không cần thêm file ra thư mục gốc.
 - **Đánh giá câu trả lời:** Gọn gàng, giữ đúng quy tắc mỗi tuần nằm gọn trong `tuan-XX/`; đã kiểm chứng chạy thực tế `pytest -v --headless tuan-11/` thành công.
@@ -27,53 +29,63 @@
 ### 1.2. Ngô Quyết Thắng (`nqthang05`) – _Issue #80: Refactor Week 6 & Week 7 features to Page Object Model_
 
 #### Điều đã học
-- *(TODO: nqthang05 điền nội dung)*
+
+- _(TODO: nqthang05 điền nội dung)_
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+
+- **Câu hỏi đã hỏi AI:** _(TODO)_
+- **Tóm tắt câu trả lời:** _(TODO)_
+- **Đánh giá câu trả lời:** _(TODO)_
+- **Điều hiểu thêm:** _(TODO)_
 
 ---
 
 ### 1.3. Nguyễn Phúc Hưng (`ismehwngg`) – _Issue #81: Refactor Week 8 & Week 9 features to Page Object Model_
 
 #### Điều đã học
-- *(TODO: ismehwngg điền nội dung)*
+
+- Nắm vững cách tách biệt hoàn toàn locator (`UploadLocators`, `AuthLocators` trong `tuan-11/locators.py`), logic thao tác trang (`UploadPage`, `AuthPage` kế thừa `BasePage`) và kịch bản kiểm thử (`test_upload.py`, `test_auth.py`).
+- Biết cách tái sử dụng các phương thức bọc `WebDriverWait` sẵn có của `BasePage` (`open`, `find_present`, `click`, `get_text`) để loại bỏ mã lặp lại và đảm bảo 0 lệnh `time.sleep()`.
+- Hiểu cách đọc Chrome Performance Log (`driver.get_log("performance")`) với sự kiện `Network.responseReceived` để xác minh mã trạng thái HTTP `401 Unauthorized` cho các ca kiểm thử sai thông tin ở `/basic_auth` và `/digest_auth`.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+
+- **Câu hỏi đã hỏi AI:** Khi refactor `/basic_auth` và `/digest_auth` sang POM, làm sao kiểm tra được ca sai thông tin đăng nhập (HTTP `401`) bằng `driver.get_log("performance")` đã bật sẵn trong `conftest.py`?
+- **Tóm tắt câu trả lời:** Parse JSON từ từng bản ghi trong `self.driver.get_log("performance")`, lọc các sự kiện có `method == "Network.responseReceived"` và kiểm tra `endpoint` nằm trong `response["url"]` để trích xuất mã `status` (`401`).
+- **Đánh giá câu trả lời:** Chính xác, tận dụng trực tiếp cấu hình `goog:loggingPrefs` có sẵn trong `tuan-11/conftest.py` mà không cần thêm thư viện ngoài.
+- **Điều hiểu thêm:** Khi áp dụng POM, file test chỉ cần gọi hàm nghiệp vụ và `assert`, giúp mã nguồn ngắn gọn, dễ đọc và dễ bảo trì khi DOM thay đổi.
 
 ---
 
 ### 1.4. Lê Thị Nga (`Nga Thi Le`) – _Issue #82: Refactor Week 10 Shadow DOM feature to ShadowDomPage_
 
 #### Điều đã học
-- *(TODO: Nga Thi Le điền nội dung)*
+
+- _(TODO: Nga Thi Le điền nội dung)_
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** *(TODO)*
-- **Tóm tắt câu trả lời:** *(TODO)*
-- **Đánh giá câu trả lời:** *(TODO)*
-- **Điều hiểu thêm:** *(TODO)*
+
+- **Câu hỏi đã hỏi AI:** _(TODO)_
+- **Tóm tắt câu trả lời:** _(TODO)_
+- **Đánh giá câu trả lời:** _(TODO)_
+- **Điều hiểu thêm:** _(TODO)_
 
 ---
 
 ### 1.5. Nguyễn Tiến Dũng (`nguyendung1922005`) – _Issue #83: Verify 3x consecutive stability run & pytest HTML report_
 
 #### Điều đã học
-- Nắm vững quy trình kiểm tra tuân thủ kiến trúc **Page Object Model (POM)** trên toàn thư mục `tuan-11/`: xác nhận `pages/`, `conftest.py`, `locators.py` và các file `test_*.py` đều nằm gọn trong `tuan-11/` (không đặt file POM ra thư mục gốc), toàn bộ tương tác Selenium đi qua `WebDriverWait` + `expected_conditions` trong `BasePage` (0 `time.sleep()`, 0 `implicitly_wait()`), và file kiểm thử `tuan-11/test_login.py` không chứa raw locator hay gọi trực tiếp `find_element`.
+
+- Nắm vững quy trình kiểm tra tuân thủ kiến trúc **Page Object Model (POM)** trên toàn thư mục `tuan-11/`: xác nhận `pages/`, `conftest.py`, `locators.py` và các file `test_*.py` đều nằm gọn trong `tuan-11/` (không đặt file POM ra thư mục gốc), toàn bộ tương tác Selenium đi qua `WebDriverWait` + `expected_conditions` trong `BasePage` (0 `time.sleep()`, 0 `implicitly_wait()`), và các file kiểm thử không chứa raw locator hay gọi trực tiếp `find_element`.
 - Biết cách thực thi kiểm chứng tính ổn định qua **3 lần chạy liên tiếp (3x consecutive stability run)** bằng lệnh chuẩn `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` nhằm phát hiện sớm các lỗi flaky hoặc bất đồng bộ timing trước khi chốt nhánh tuần.
 - Hiểu cách đọc và đối chiếu báo cáo `pytest-html` tự chứa (`--self-contained-html`): kiểm tra số lượng ca `Passed` / `Skipped` / `Failed` / `Errors` và thời gian từng test case trong `tuan-11/report.html`.
 
 #### Ghi chú sử dụng AI
-- **Câu hỏi đã hỏi AI:** Khi các Issue `#80`, `#81`, `#82` của thành viên khác chưa được merge vào `week-11`, làm thế nào để kiểm chứng Issue `#83` trên `tuan-11/` mà không làm phát sinh xung đột (merge conflict) với nhánh của các bạn?
-- **Tóm tắt câu trả lời:** Giữ nguyên các file khung `TODO` có `@pytest.mark.skip` của `#80`–`#82`, chỉ rà soát (audit) mã nguồn POM đã có trong `tuan-11/`, chạy 3 lượt liên tiếp để xác minh toàn bộ ca đã triển khai đạt `0 failed` / `0 error`, đồng thời ghi nhận rõ trong `tuan-11/notes.md` phạm vi thực tế và yêu cầu chạy lại sau khi `#80`–`#82` merge xong trước lúc gộp `week-11` vào `main`.
-- **Đánh giá câu trả lời:** Phù hợp với quy trình làm việc nhóm bằng nhánh riêng (`t11-tiendung` -> `week-11`) và nhất quán với cách xử lý ở Tuần 10 (`#78`).
+
+- **Câu hỏi đã hỏi AI:** Khi các Issue của thành viên khác chưa được merge hết vào `week-11`, làm thế nào để kiểm chứng Issue `#83` trên `tuan-11/` và xử lý xung đột khi có thêm PR mới merge vào `week-11`?
+- **Tóm tắt câu trả lời:** Merge `origin/week-11` vào nhánh `t11-tiendung`, giữ nguyên phần ghi chú các thành viên đã merge và phần khung `TODO` có `@pytest.mark.skip` của các issue chưa merge, rà soát (audit) lại mã nguồn POM mới tích hợp, chạy lại 3 lượt liên tiếp để cập nhật báo cáo `tuan-11/report.html` và bảng kết quả trong `tuan-11/notes.md`.
+- **Đánh giá câu trả lời:** Phù hợp với quy trình làm việc nhóm bằng nhánh riêng (`t11-tiendung` -> `week-11`) và đảm bảo số liệu trong `report.html` luôn khớp với mã nguồn mới nhất trên `week-11`.
 - **Điều hiểu thêm:** Nhờ `tuan-11/conftest.py` tự chèn `_WEEK11_DIR` vào `sys.path` và `.gitignore` loại trừ `__pycache__`, việc chạy `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` từ thư mục gốc vừa import được `pages.*` / `locators`, vừa giữ sạch thư mục gốc lẫn `git status`.
 
 ---
@@ -85,18 +97,19 @@
 - **Phạm vi thư mục:** Toàn bộ file POM Tuần 11 (`conftest.py`, `locators.py`, `pages/*.py`, `test_*.py`, `notes.md`, `report.html`) đều nằm gọn trong `tuan-11/`; thư mục gốc của repo sạch sẽ, không chứa `pages/`, `conftest.py`, `locators.py` hay file test thừa.
 - **Tuân thủ POM & đồng bộ hóa (`tuan-11/`):**
   - `time.sleep()` / `implicitly_wait()`: **0** lần sử dụng trong toàn bộ `tuan-11/`.
-  - Raw locator / `find_element()` trực tiếp trong file `test_*.py`: **0** (`tuan-11/test_login.py` gọi hoàn toàn qua `LoginPage` và `LoginLocators`).
-  - Lỗi timing phát sinh khi chạy thực tế: **0** (cả 5 test case `LoginPage` chạy ổn định qua 3 lần liên tiếp).
-- **Trạng thái các Issue thành viên khác trên `origin/week-11` tại thời điểm chạy:**
-  - Issue `#79` (`dungcan2k5`): Đã merge (`PR #85`) — 5 test case trong `tuan-11/test_login.py` chạy thực tế và đạt 100%.
-  - Các Issue `#80` (`nqthang05` – Checkboxes), `#81` (`ismehwngg` – File Upload & Basic/Digest Auth), `#82` (`Nga331` – Shadow DOM) hiện vẫn đang `open` và chưa có PR merge vào `week-11`, do đó **11 test case khung (`TODO`)** trong `test_checkboxes.py` (3), `test_upload.py` (2), `test_auth.py` (4), `test_shadow_dom.py` (2) giữ nguyên trạng thái `SKIPPED`. Cần chạy lại 3x sau khi `#80`–`#82` được merge vào `week-11` trước khi merge `week-11` vào `main`.
+  - Raw locator / `find_element()` trực tiếp trong các file `test_*.py`: **0** (`test_login.py`, `test_upload.py`, `test_auth.py` đều gọi qua Page Object `LoginPage`, `UploadPage`, `AuthPage` và các class locator trong `tuan-11/locators.py`).
+  - Lỗi timing phát sinh khi chạy thực tế: **0** (cả 11 test case đã triển khai đều chạy ổn định qua 3 lần liên tiếp).
+- **Trạng thái các Issue thành viên khác trên `origin/week-11` sau khi merge PR `#93`:**
+  - Issue `#79` (`dungcan2k5` – `PR #85`): Đã merge — 5 test case `LoginPage` (`tuan-11/test_login.py`) chạy pass 100%.
+  - Issue `#81` (`ismehwngg` – `PR #93`): Đã merge — 2 test case `UploadPage` (`tuan-11/test_upload.py`) và 4 test case `AuthPage` (`tuan-11/test_auth.py`) chạy pass 100%.
+  - Các Issue `#80` (`nqthang05` – PR `#94` còn open) và `#82` (`Nga331` – PR `#95` còn open) chưa merge vào `week-11`, do đó **5 test case khung (`TODO`)** trong `test_checkboxes.py` (3) và `test_shadow_dom.py` (2) giữ nguyên trạng thái `SKIPPED`. Cần chạy lại 3x sau khi `#80` và `#82` được merge vào `week-11` trước khi merge `week-11` vào `main`.
 
-### 2.2. Bảng kết quả 3 lần chạy liên tiếp (2026-12-09)
+### 2.2. Bảng kết quả 3 lần chạy liên tiếp (2026-12-10)
 
 | Lượt chạy | Lệnh thực thi | Kết quả | Thời gian | Ghi chú |
 | --- | --- | --- | --- | --- |
-| Lần 1 (14:52:30) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.68s` | 5/5 test `LoginPage` pass; 11 stub `#80`–`#82` skipped |
-| Lần 2 (14:53:03) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.40s` | Kết quả đồng nhất 100% với Lần 1 |
-| Lần 3 (14:53:37) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **5 passed, 11 skipped, 0 failed** (`EXIT_CODE=0`) | `32.53s` | Xuất báo cáo cuối `tuan-11/report.html` (`44,873` bytes) |
+| Lần 1 (09:56:59) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **11 passed, 5 skipped, 0 failed** (`EXIT_CODE=0`) | `64.01s` | 5 Login + 2 Upload + 4 Auth pass; 5 stub `#80`, `#82` skipped |
+| Lần 2 (09:58:04) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **11 passed, 5 skipped, 0 failed** (`EXIT_CODE=0`) | `63.83s` | Kết quả đồng nhất 100% với Lần 1 |
+| Lần 3 (09:59:09) | `pytest -v tuan-11/ --html=tuan-11/report.html --self-contained-html` | **11 passed, 5 skipped, 0 failed** (`EXIT_CODE=0`) | `63.37s` | Xuất báo cáo cuối `tuan-11/report.html` (`43,949` bytes) |
 
-- **Xác minh báo cáo HTML (`tuan-11/report.html`):** Sinh lúc `09-Dec-2026 at 14:54:10` bởi `pytest-html v4.2.0` (`--self-contained-html`), ghi nhận `0 Failed, 5 Passed, 11 Skipped, 0 Errors` (`5 tests took 00:00:33.`).
+- **Xác minh báo cáo HTML (`tuan-11/report.html`):** Sinh lúc `10-Dec-2026 at 10:00:13` bởi `pytest-html v4.2.0` (`--self-contained-html`), ghi nhận `0 Failed, 11 Passed, 5 Skipped, 0 Errors` (`11 tests took 00:01:03.`).
