@@ -33,9 +33,12 @@ class LoginLocators:
 
 
 class CheckboxesLocators:
-    """TODO: nqthang05 - Khai báo các locator cho tính năng Tuần 6–7 (/checkboxes)."""
+    """Các locator cho trang Checkboxes (/checkboxes) - Ngô Quyết Thắng (nqthang05)."""
 
-    pass
+    FORM = (By.ID, "checkboxes")
+    ALL_CHECKBOXES = (By.CSS_SELECTOR, "#checkboxes input[type='checkbox']")
+    CHECKBOX_1 = (By.XPATH, "//form[@id='checkboxes']/input[1]")
+    CHECKBOX_2 = (By.XPATH, "//form[@id='checkboxes']/input[2]")
 
 
 # =============================================================================
@@ -45,15 +48,20 @@ class CheckboxesLocators:
 
 
 class UploadLocators:
-    """TODO: ismehwngg - Khai báo các locator cho trang /upload (Tuần 8)."""
+    """Các locator cho trang /upload (Tuần 8) - Nguyễn Phúc Hưng (ismehwngg)."""
 
-    pass
+    FILE_INPUT = (By.ID, "file-upload")
+    SUBMIT_BUTTON = (By.ID, "file-submit")
+    RESULT_HEADING = (By.CSS_SELECTOR, "h3")
+    UPLOADED_FILES = (By.ID, "uploaded-files")
+    PAGE_BODY = (By.TAG_NAME, "body")
 
 
 class AuthLocators:
-    """TODO: ismehwngg - Khai báo các locator cho trang /basic_auth & /digest_auth (Tuần 9)."""
+    """Các locator cho trang /basic_auth & /digest_auth (Tuần 9) - Nguyễn Phúc Hưng (ismehwngg)."""
 
-    pass
+    HEADING = (By.CSS_SELECTOR, "h3")
+    SUCCESS_MESSAGE = (By.CSS_SELECTOR, ".example p")
 
 
 # =============================================================================

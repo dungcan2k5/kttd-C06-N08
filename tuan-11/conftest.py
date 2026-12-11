@@ -75,3 +75,17 @@ def driver(request):
     browser = webdriver.Chrome(options=chrome_options)
     yield browser
     browser.quit()
+
+
+# =============================================================================
+# Week 6 & Week 7 POM Migration - Thắng (ngthang05)
+# Task: Provide CheckboxesPage fixture for /checkboxes POM suite
+# =============================================================================
+
+
+@pytest.fixture
+def checkboxes_page(driver):
+    """Khởi tạo Page Object CheckboxesPage dùng chung cho các test case Tuần 7."""
+    from pages.checkboxes_page import CheckboxesPage
+
+    return CheckboxesPage(driver)
