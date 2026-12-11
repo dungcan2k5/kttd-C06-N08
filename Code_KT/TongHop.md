@@ -18,11 +18,11 @@ pip install selenium pytest pytest-html
 ### 2. Các lệnh chạy kiểm thử
 - **Chạy từng file kiểm thử theo tuần** (`-v` hiển thị chi tiết từng testcase, `-s` hiển thị các dòng `print()`):
   ```bash
-  pytest test_dropdown_checkboxes.py -v -s   # Week 6
+  pytest test_internet_herokuapp.py -v -s   # Week 6
   pytest test_dynamic_controls.py -v -s      # Week 7
   pytest test_upload.py test_download.py -v -s  # Week 8
   pytest test_auth.py -v -s                  # Week 9
-  pytest test_shadowdom.py -v -s             # Week 10
+  pytest test_shadow_dom.py -v -s             # Week 10
   ```
 - **Chạy toàn bộ các file và xuất báo cáo HTML tổng hợp:**
   ```bash
