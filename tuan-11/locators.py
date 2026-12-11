@@ -71,6 +71,13 @@ class AuthLocators:
 
 
 class ShadowDomLocators:
-    """TODO: Nga Thi Le - Khai báo shadow host & inner shadow CSS selectors cho /shadowdom."""
+    """Khai báo shadow host & inner shadow CSS selectors cho /shadowdom."""
 
-    pass
+    HEADING = (By.CSS_SELECTOR, "h1")
+    SHADOW_HOSTS = (By.CSS_SELECTOR, "my-paragraph")
+    FIRST_SHADOW_HOST = (By.CSS_SELECTOR, "my-paragraph:first-of-type")
+
+    # Inner CSS selectors (dùng bên trong shadow_root)
+    INNER_SLOT_CSS = "slot"
+    INNER_TEXT_CSS = "slot[name='my-text']"
+    INNER_LIST_ITEMS_CSS = "ul li"
